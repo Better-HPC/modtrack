@@ -1,0 +1,48 @@
+package main
+
+import (
+	"errors"
+
+	"github.com/alecthomas/kong"
+)
+
+const name = "modtrack"
+const description = "Generate SBOMs for HPC Lmod environments."
+const version = "0.0.0"
+
+type CLI struct {
+	// General options
+	Version kong.VersionFlag `help:"Display the application version."`
+
+	// Discovery options
+	ModulePath string `help:"Lmod module path to scan." type:"path" env:"MODULEPATH" group:"Discovery"`
+	Spack      bool   `help:"Enable Spack metadata discovery." group:"Discovery"`
+
+	// SBOM output options
+	Stdout bool   `help:"Write the SBOM to stdout." group:"Output"`
+	Output string `help:"Write the SBOM to a file." type:"path" group:"Output"`
+}
+
+func (cli *CLI) Validate() error {
+	if !cli.Stdout && cli.Output == "" {
+		return errors.New("at least one output destination is required; specify --stdout or --output")
+	}
+
+	return nil
+}
+
+func parse(args []string) (CLI, error) {
+	var cli CLI
+	parser, err := kong.New(&cli,
+		kong.Name(name),
+		kong.Description(description),
+		kong.UsageOnError(),
+		kong.Vars{"version": version})
+
+	if err != nil {
+		return cli, err
+	}
+
+	_, err = parser.Parse(args)
+	return cli, err
+}
