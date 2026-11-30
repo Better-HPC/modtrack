@@ -19,6 +19,9 @@ func main() {
 	log.Printf("Using Lmod executable : %s", lmodPath)
 
 	// Fetch Lmod version
+	lmodVersion, err := getLmodVersion(lmodPath)
+	parser.FatalIfErrorf(err)
+	log.Printf("Found Lmod version : %s", lmodVersion)
 
 	// Fetch Lmod packages
 
