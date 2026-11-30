@@ -16,8 +16,8 @@ type CLI struct {
 	Verbose bool             `help:"Display status messages using STDERR."`
 
 	// Discovery options
-	ModulePath string `help:"Lmod module path to scan." type:"path" env:"MODULEPATH" group:"Discovery"`
-	Spack      bool   `help:"Enable Spack metadata discovery." group:"Discovery"`
+	ModulePath []string `help:"Lmod module path(s) to scan." sep:":" env:"MODULEPATH" group:"Discovery"`
+	Spack      bool     `help:"Enable Spack metadata discovery." group:"Discovery"`
 
 	// SBOM output options
 	Stdout bool   `help:"Write the SBOM to stdout." group:"Output"`
