@@ -39,9 +39,16 @@ func main() {
 
 	if args.Spack {
 		// TODO: Fetch Spack metadata
-		// TODO: Merge Spack metadata with Lmod inventory
+		// TODO: Update Lmod inventory with Spack metadata
 		logging.LogStatusOrExit(errors.New("Spack is not yet supported"), "")
 	}
 
-	// TODO: Generate SBOM
+	// Resolve CPEs for each package, in order of precedence
+	// TODO: Load the CPE mapping file
+	// TODO: Use CPEs declared in modulefiles via whatis("CPE: ...")
+	// TODO: Search the NVD CPE service for packages that are still unresolved
+	// TODO: Mark packages without a CPE as unresolved
+
+	// TODO: Generate the CycloneDX SBOM
+	// TODO: Write the CycloneDX to disk or STDOUT
 }
