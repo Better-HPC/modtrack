@@ -1,7 +1,6 @@
 package main
 
 import (
-	"log"
 	"os"
 )
 
@@ -15,13 +14,11 @@ func main() {
 
 	// Locate Lmod
 	lmodPath, err := findLmod()
-	parser.FatalIfErrorf(err)
-	log.Printf("Using Lmod executable : %s", lmodPath)
+	logStatus(err, "Using Lmod executable : %s", lmodPath)
 
 	// Fetch Lmod version
 	lmodVersion, err := getLmodVersion(lmodPath)
-	parser.FatalIfErrorf(err)
-	log.Printf("Found Lmod version : %s", lmodVersion)
+	logStatus(err, "Found Lmod version : %s", lmodVersion)
 
 	// Fetch Lmod packages
 

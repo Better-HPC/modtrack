@@ -6,11 +6,19 @@ import (
 	"os"
 )
 
+var statusLogger = log.New(io.Discard, "  ", 0)
+var errorLogger = log.New(os.Stderr, "\nerror: ", 0)
+
 func setupLogging(verbose bool) {
-	log.SetFlags(0)
-	log.SetPrefix(name + ": ")
-	log.SetOutput(io.Discard)
 	if verbose {
-		log.SetOutput(os.Stderr)
+		statusLogger.SetOutput(os.Stderr)
 	}
+}
+
+func logStatus(err error, format string, v ...any) {
+	if err != nil {
+		errorLogger.Fatal(err)
+	}
+
+	statusLogger.Printf(format, v...)
 }
