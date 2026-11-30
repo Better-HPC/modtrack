@@ -6,11 +6,13 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"regexp"
 	"strings"
 )
 
 const lmodExecVar = "LMOD_CMD"
+const lmodDirVar = "LMOD_DIR"
 
 // Matches the Lmod version banner, e.g.
 // "Modules based on Lua: Version 8.7.24  2023-05-04 15:12 -05:00"
@@ -38,6 +40,21 @@ func findLmod() (string, error) {
 	path, err := exec.LookPath(command)
 	if err != nil {
 		return "", fmt.Errorf("$LMOD_CMD is not an executable file: %s", command)
+	}
+
+	return path, nil
+}
+
+func findSpider() (string, error) {
+	lmodDir := os.Getenv(lmodDirVar)
+	if lmodDir == "" {
+		return "", errors.New("$LMOD_DIR is not set")
+	}
+
+	command := filepath.Join(lmodDir, "spider")
+	path, err := exec.LookPath(command)
+	if err != nil {
+		return "", fmt.Errorf("$LMOD_DIR does not contain the executable `spider`: %s", command)
 	}
 
 	return path, nil

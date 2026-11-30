@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"os"
 )
 
@@ -16,16 +17,21 @@ func main() {
 	lmodPath, err := findLmod()
 	logStatusOrExit(err, "Using Lmod executable : %s", lmodPath)
 
+	// Locate Lmod spider
+	spiderPath, err := findSpider()
+	logStatusOrExit(err, "Using Lmod spider : %s", spiderPath)
+
 	// Fetch Lmod version
 	lmodVersion, err := getLmodVersion(lmodPath)
 	logStatusOrExit(err, "Found Lmod version : %s", lmodVersion)
 
-	// Fetch Lmod packages
+	// TODO: Fetch Lmod packages
 
 	if args.Spack {
-		// Fetch Spack metadata
-		// Merge Spack metadata with Lmod inventory
+		// TODO: Fetch Spack metadata
+		// TODO: Merge Spack metadata with Lmod inventory
+		logStatusOrExit(errors.New("Spack is not yet supported"), "")
 	}
 
-	// Generate SBOM
+	// TODO: Generate SBOM
 }
