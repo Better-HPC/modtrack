@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+
+	"github.com/Better-HPC/modtrack/shell"
 )
 
 // Environmental variables pointing to installed LMOD binaries
@@ -50,14 +52,13 @@ func FindSpider() (string, error) {
 }
 
 func GetLmodVersion(lmodPath string) (string, error) {
-	cmd := exec.Command(lmodPath, "--version")
-
-	output, err := cmd.CombinedOutput()
+	stdout, stderr, err := shell.Run(lmodPath, "--version")
 	if err != nil {
-		details := bytes.TrimSpace(output)
-		return "", fmt.Errorf("Command `lmod --version` failed (%w): %s", err, details)
+		return "", err
 	}
 
+	// Lmod prints its version banner to stderr, but check both streams just in case
+	output := append(stderr, stdout...)
 	match := lmodVersionPattern.FindSubmatch(output)
 	if match == nil {
 		details := bytes.TrimSpace(output)
@@ -72,14 +73,13 @@ func GetLmodPackages(spiderPath string, modulePath []string) (map[string]any, er
 		return nil, errors.New("no module paths provided to scan.")
 	}
 
-	cmd := exec.Command(spiderPath, "-o", "spider-json", strings.Join(modulePath, ":"))
-	output, err := cmd.Output()
+	stdout, _, err := shell.Run(spiderPath, "-o", "spider-json", strings.Join(modulePath, ":"))
 	if err != nil {
-		return nil, fmt.Errorf("Command `spider -o spider-json` failed (%w)", err)
+		return nil, err
 	}
 
 	var data map[string]any
-	if err := json.Unmarshal(output, &data); err != nil {
+	if err := json.Unmarshal(stdout, &data); err != nil {
 		return nil, fmt.Errorf("could not parse spider JSON output: %w", err)
 	}
 
