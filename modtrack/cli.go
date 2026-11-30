@@ -13,6 +13,7 @@ const version = "0.0.0"
 type CLI struct {
 	// General options
 	Version kong.VersionFlag `help:"Display the application version."`
+	Verbose bool             `help:"Display status messages using STDERR."`
 
 	// Discovery options
 	ModulePath string `help:"Lmod module path to scan." type:"path" env:"MODULEPATH" group:"Discovery"`

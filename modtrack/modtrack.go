@@ -12,9 +12,21 @@ func main() {
 	args, err := parseArgs(parser, os.Args[1:])
 	parser.FatalIfErrorf(err)
 
-	fmt.Printf("Parsed CLI arguments:\n")
-	fmt.Printf("  Stdout:     %t\n", args.Stdout)
-	fmt.Printf("  Output:     %s\n", args.Output)
-	fmt.Printf("  ModulePath: %s\n", args.ModulePath)
-	fmt.Printf("  Spack:      %t\n", args.Spack)
+	// Locate Lmod
+	lmodPath, err := findLmod()
+	parser.FatalIfErrorf(err)
+	if args.Verbose {
+		fmt.Fprintf(os.Stderr, "Using Lmod executable : %s\n", lmodPath)
+	}
+
+	// Fetch Lmod version
+
+	// Fetch Lmod packages
+
+	if args.Spack {
+		// Fetch Spack metadata
+		// Merge Spack metadata with Lmod inventory
+	}
+
+	// Generate SBOM
 }
