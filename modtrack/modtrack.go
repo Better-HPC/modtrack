@@ -1,7 +1,7 @@
 package main
 
 import (
-	"fmt"
+	"log"
 	"os"
 )
 
@@ -11,13 +11,12 @@ func main() {
 	// Parse CLI options
 	args, err := parseArgs(parser, os.Args[1:])
 	parser.FatalIfErrorf(err)
+	setupLogging(args.Verbose)
 
 	// Locate Lmod
 	lmodPath, err := findLmod()
 	parser.FatalIfErrorf(err)
-	if args.Verbose {
-		fmt.Fprintf(os.Stderr, "Using Lmod executable : %s\n", lmodPath)
-	}
+	log.Printf("Using Lmod executable : %s", lmodPath)
 
 	// Fetch Lmod version
 
