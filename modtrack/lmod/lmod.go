@@ -1,4 +1,4 @@
-package main
+package lmod
 
 import (
 	"bytes"
@@ -18,7 +18,7 @@ const lmodDirVar = "LMOD_DIR"
 // "Modules based on Lua: Version 8.7.24  2023-05-04 15:12 -05:00"
 var lmodVersionPattern = regexp.MustCompile(`Version\s+(\d+(?:\.\d+)+\S*)`)
 
-func findLmod() (string, error) {
+func FindLmod() (string, error) {
 	command := os.Getenv(lmodCmdVar)
 	if command == "" {
 		return "", errors.New("$LMOD_CMD is not set")
@@ -32,7 +32,7 @@ func findLmod() (string, error) {
 	return path, nil
 }
 
-func findSpider() (string, error) {
+func FindSpider() (string, error) {
 	lmodDir := os.Getenv(lmodDirVar)
 	if lmodDir == "" {
 		return "", errors.New("$LMOD_DIR is not set")
@@ -47,7 +47,7 @@ func findSpider() (string, error) {
 	return path, nil
 }
 
-func getLmodVersion(lmodPath string) (string, error) {
+func GetLmodVersion(lmodPath string) (string, error) {
 	cmd := exec.Command(lmodPath, "--version")
 
 	output, err := cmd.CombinedOutput()

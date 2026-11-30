@@ -1,4 +1,4 @@
-package main
+package cli
 
 import (
 	"errors"
@@ -32,7 +32,7 @@ func (cli *CLI) Validate() error {
 	return nil
 }
 
-func createParser() *kong.Kong {
+func CreateParser() *kong.Kong {
 	var cli CLI
 	return kong.Must(&cli,
 		kong.Name(name),
@@ -41,7 +41,7 @@ func createParser() *kong.Kong {
 		kong.Vars{"version": version})
 }
 
-func parseArgs(parser *kong.Kong, args []string) (CLI, error) {
+func ParseArgs(parser *kong.Kong, args []string) (CLI, error) {
 	_, err := parser.Parse(args)
 	return parser.Model.Target.Interface().(CLI), err
 }

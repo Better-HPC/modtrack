@@ -3,34 +3,38 @@ package main
 import (
 	"errors"
 	"os"
+
+	"github.com/Better-HPC/modtrack/cli"
+	"github.com/Better-HPC/modtrack/lmod"
+	"github.com/Better-HPC/modtrack/logging"
 )
 
 func main() {
-	parser := createParser()
+	parser := cli.CreateParser()
 
 	// Parse CLI options
-	args, err := parseArgs(parser, os.Args[1:])
+	args, err := cli.ParseArgs(parser, os.Args[1:])
 	parser.FatalIfErrorf(err)
-	setupLogging(args.Verbose)
+	logging.SetupLogging(args.Verbose)
 
 	// Locate Lmod
-	lmodPath, err := findLmod()
-	logStatusOrExit(err, "Using Lmod executable : %s", lmodPath)
+	lmodPath, err := lmod.FindLmod()
+	logging.LogStatusOrExit(err, "Using Lmod executable : %s", lmodPath)
 
 	// Locate Lmod spider
-	spiderPath, err := findSpider()
-	logStatusOrExit(err, "Using Lmod spider : %s", spiderPath)
+	spiderPath, err := lmod.FindSpider()
+	logging.LogStatusOrExit(err, "Using Lmod spider : %s", spiderPath)
 
 	// Fetch Lmod version
-	lmodVersion, err := getLmodVersion(lmodPath)
-	logStatusOrExit(err, "Found Lmod version : %s", lmodVersion)
+	lmodVersion, err := lmod.GetLmodVersion(lmodPath)
+	logging.LogStatusOrExit(err, "Found Lmod version : %s", lmodVersion)
 
 	// TODO: Fetch Lmod packages
 
 	if args.Spack {
 		// TODO: Fetch Spack metadata
 		// TODO: Merge Spack metadata with Lmod inventory
-		logStatusOrExit(errors.New("Spack is not yet supported"), "")
+		logging.LogStatusOrExit(errors.New("Spack is not yet supported"), "")
 	}
 
 	// TODO: Generate SBOM

@@ -1,4 +1,4 @@
-package main
+package logging
 
 import (
 	"io"
@@ -9,13 +9,13 @@ import (
 var statusLogger = log.New(io.Discard, "  ", 0)
 var errorLogger = log.New(os.Stderr, "\nerror: ", 0)
 
-func setupLogging(verbose bool) {
+func SetupLogging(verbose bool) {
 	if verbose {
 		statusLogger.SetOutput(os.Stderr)
 	}
 }
 
-func logStatusOrExit(err error, format string, v ...any) {
+func LogStatusOrExit(err error, format string, v ...any) {
 	if err != nil {
 		errorLogger.Fatal(err)
 	}
