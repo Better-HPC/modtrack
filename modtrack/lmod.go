@@ -8,31 +8,18 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
-	"strings"
 )
 
-const lmodExecVar = "LMOD_CMD"
+// Environmental variables pointing to installed LMOD binaries
+const lmodCmdVar = "LMOD_CMD"
 const lmodDirVar = "LMOD_DIR"
 
 // Matches the Lmod version banner, e.g.
 // "Modules based on Lua: Version 8.7.24  2023-05-04 15:12 -05:00"
 var lmodVersionPattern = regexp.MustCompile(`Version\s+(\d+(?:\.\d+)+\S*)`)
 
-func execLmod(lmodPath string, args ...string) ([]byte, error) {
-	cmd := exec.Command(lmodPath, args...)
-
-	output, err := cmd.CombinedOutput()
-	if err != nil {
-		command := strings.Join(args, " ")
-		details := bytes.TrimSpace(output)
-		return output, fmt.Errorf("lmod %s failed (%w): %s", command, err, details)
-	}
-
-	return output, nil
-}
-
 func findLmod() (string, error) {
-	command := os.Getenv(lmodExecVar)
+	command := os.Getenv(lmodCmdVar)
 	if command == "" {
 		return "", errors.New("$LMOD_CMD is not set")
 	}
@@ -61,9 +48,12 @@ func findSpider() (string, error) {
 }
 
 func getLmodVersion(lmodPath string) (string, error) {
-	output, err := execLmod(lmodPath, "--version")
+	cmd := exec.Command(lmodPath, "--version")
+
+	output, err := cmd.CombinedOutput()
 	if err != nil {
-		return "", err
+		details := bytes.TrimSpace(output)
+		return "", fmt.Errorf("Command `lmod --version` failed (%w): %s", err, details)
 	}
 
 	match := lmodVersionPattern.FindSubmatch(output)
