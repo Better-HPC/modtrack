@@ -2,12 +2,14 @@ package lmod
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"strings"
 )
 
 // Environmental variables pointing to installed LMOD binaries
@@ -63,4 +65,23 @@ func GetLmodVersion(lmodPath string) (string, error) {
 	}
 
 	return string(match[1]), nil
+}
+
+func GetLmodPackages(spiderPath string, modulePath []string) (map[string]any, error) {
+	if len(modulePath) == 0 {
+		return nil, errors.New("no module paths provided to scan.")
+	}
+
+	cmd := exec.Command(spiderPath, "-o", "spider-json", strings.Join(modulePath, ":"))
+	output, err := cmd.Output()
+	if err != nil {
+		return nil, fmt.Errorf("Command `spider -o spider-json` failed (%w)", err)
+	}
+
+	var data map[string]any
+	if err := json.Unmarshal(output, &data); err != nil {
+		return nil, fmt.Errorf("could not parse spider JSON output: %w", err)
+	}
+
+	return data, nil
 }

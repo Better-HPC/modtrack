@@ -17,17 +17,17 @@ func main() {
 	parser.FatalIfErrorf(err)
 	logging.SetupLogging(args.Verbose)
 
-	// Locate Lmod
+	// Locate Lmod `module` executable
 	lmodPath, err := lmod.FindLmod()
-	logging.LogStatusOrExit(err, "Using Lmod executable : %s", lmodPath)
+	logging.LogStatusOrExit(err, "Using Lmod executable: %s", lmodPath)
 
-	// Locate Lmod spider
+	// Locate Lmod `spider` executable
 	spiderPath, err := lmod.FindSpider()
-	logging.LogStatusOrExit(err, "Using Lmod spider : %s", spiderPath)
+	logging.LogStatusOrExit(err, "Using spider executable: %s", spiderPath)
 
 	// Fetch Lmod version
 	lmodVersion, err := lmod.GetLmodVersion(lmodPath)
-	logging.LogStatusOrExit(err, "Found Lmod version : %s", lmodVersion)
+	logging.LogStatusOrExit(err, "Found Lmod version: %s", lmodVersion)
 
 	// TODO: Fetch Lmod packages
 
