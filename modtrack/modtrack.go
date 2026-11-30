@@ -29,7 +29,13 @@ func main() {
 	lmodVersion, err := lmod.GetLmodVersion(lmodPath)
 	logging.LogStatusOrExit(err, "Found Lmod version: %s", lmodVersion)
 
-	// TODO: Fetch Lmod packages
+	// Fetch Lmod packages
+	spiderData, err := lmod.GetLmodPackages(spiderPath, args.ModulePath)
+	logging.LogStatusOrExit(err, "Found spider data for %d packages", len(spiderData))
+
+	// Convert Lmod packages into the standard inventory format
+	inventory, err := lmod.ParseLmodInventory(spiderData, lmodVersion)
+	logging.LogStatusOrExit(err, "Found %d Lmod modulefiles", len(inventory.Packages))
 
 	if args.Spack {
 		// TODO: Fetch Spack metadata

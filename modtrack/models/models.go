@@ -19,3 +19,12 @@ type Package struct {
 	Prefix          string
 	Version         string
 }
+
+// AddPackage adds pkg to the inventory, replacing any package with the same ID.
+func (inventory *Inventory) AddPackage(pkg *Package) {
+	if inventory.Packages == nil {
+		inventory.Packages = make(map[string]*Package)
+	}
+
+	inventory.Packages[pkg.ID] = pkg
+}
