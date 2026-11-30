@@ -31,18 +31,16 @@ func (cli *CLI) Validate() error {
 	return nil
 }
 
-func parse(args []string) (CLI, error) {
+func createParser() *kong.Kong {
 	var cli CLI
-	parser, err := kong.New(&cli,
+	return kong.Must(&cli,
 		kong.Name(name),
 		kong.Description(description),
 		kong.UsageOnError(),
 		kong.Vars{"version": version})
+}
 
-	if err != nil {
-		return cli, err
-	}
-
-	_, err = parser.Parse(args)
-	return cli, err
+func parseArgs(parser *kong.Kong, args []string) (CLI, error) {
+	_, err := parser.Parse(args)
+	return parser.Model.Target.Interface().(CLI), err
 }
