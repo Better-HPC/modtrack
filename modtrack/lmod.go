@@ -35,7 +35,12 @@ func findLmod() (string, error) {
 		return "", errors.New("$LMOD_CMD is not set")
 	}
 
-	return exec.LookPath(command)
+	path, err := exec.LookPath(command)
+	if err != nil {
+		return "", fmt.Errorf("$LMOD_CMD is not an executable file: %s", command)
+	}
+
+	return path, nil
 }
 
 func getLmodVersion(lmodPath string) (string, error) {
@@ -46,7 +51,8 @@ func getLmodVersion(lmodPath string) (string, error) {
 
 	match := lmodVersionPattern.FindSubmatch(output)
 	if match == nil {
-		return "", fmt.Errorf("could not parse Lmod version from output: %q", output)
+		details := bytes.TrimSpace(output)
+		return "", fmt.Errorf("could not parse Lmod version from output: %s", details)
 	}
 
 	return string(match[1]), nil

@@ -14,11 +14,11 @@ func main() {
 
 	// Locate Lmod
 	lmodPath, err := findLmod()
-	logStatus(err, "Using Lmod executable : %s", lmodPath)
+	logStatusOrExit(err, "Using Lmod executable : %s", lmodPath)
 
 	// Fetch Lmod version
 	lmodVersion, err := getLmodVersion(lmodPath)
-	logStatus(err, "Found Lmod version : %s", lmodVersion)
+	logStatusOrExit(err, "Found Lmod version : %s", lmodVersion)
 
 	// Fetch Lmod packages
 

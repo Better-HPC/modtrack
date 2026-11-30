@@ -15,7 +15,7 @@ func setupLogging(verbose bool) {
 	}
 }
 
-func logStatus(err error, format string, v ...any) {
+func logStatusOrExit(err error, format string, v ...any) {
 	if err != nil {
 		errorLogger.Fatal(err)
 	}
