@@ -3,10 +3,12 @@ package main
 import (
 	"errors"
 	"os"
+	"time"
 
 	"github.com/Better-HPC/modtrack/cli"
 	"github.com/Better-HPC/modtrack/lmod"
 	"github.com/Better-HPC/modtrack/logging"
+	"github.com/Better-HPC/modtrack/models"
 )
 
 func main() {
@@ -16,6 +18,11 @@ func main() {
 	args, err := cli.ParseArgs(parser, os.Args[1:])
 	parser.FatalIfErrorf(err)
 	logging.SetupLogging(args.Verbose)
+
+	// TODO: Drop this once spack support is added
+	if args.Spack {
+		logging.LogStatusOrExit(errors.New("Spack is not yet supported"), "")
+	}
 
 	// Locate Lmod `module` executable
 	lmodPath, err := lmod.FindLmod()
@@ -29,18 +36,29 @@ func main() {
 	lmodVersion, err := lmod.GetLmodVersion(lmodPath)
 	logging.LogStatusOrExit(err, "Using Lmod version: %s", lmodVersion)
 
+	// Initialize an empty inventory with metadata
+	// TODO: Its not clear yet if all of these values are actually needed in the metadata object
+	inventory := models.Inventory{
+		Metadata: models.Metadata{
+			Timestamp:   time.Now().UTC(),
+			ToolName:    cli.Name,
+			ToolVersion: cli.Version,
+			ModulePath:  args.ModulePath,
+			LmodVersion: lmodVersion,
+		},
+	}
+
 	// Fetch Lmod packages
 	spiderData, err := lmod.GetLmodPackages(spiderPath, args.ModulePath)
 	logging.LogStatusOrExit(err, "Found %d unique module names", len(spiderData))
 
-	// Convert Lmod packages into the standard inventory format
-	inventory, err := lmod.ParseLmodInventory(spiderData, lmodVersion)
+	// Populate the inventory with the Lmod packages
+	err = lmod.ParseLmodInventory(&inventory, spiderData, lmodVersion)
 	logging.LogStatusOrExit(err, "Parsed %d modulefiles", len(inventory.Packages))
 
 	if args.Spack {
 		// TODO: Fetch Spack metadata
 		// TODO: Update Lmod inventory with Spack metadata
-		logging.LogStatusOrExit(errors.New("Spack is not yet supported"), "")
 	}
 
 	// Resolve CPEs for each package, in order of precedence
