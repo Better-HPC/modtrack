@@ -11,6 +11,7 @@ import (
 	"github.com/Better-HPC/modtrack/models"
 )
 
+// TODO: Add contexts to manage early termination and timeouts
 func main() {
 	parser := cli.CreateParser()
 

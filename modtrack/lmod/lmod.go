@@ -2,14 +2,12 @@ package lmod
 
 import (
 	"bytes"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
-	"strings"
 
 	"github.com/Better-HPC/modtrack/shell"
 )
@@ -66,22 +64,4 @@ func GetLmodVersion(lmodPath string) (string, error) {
 	}
 
 	return string(match[1]), nil
-}
-
-func GetLmodPackages(spiderPath string, modulePath []string) (map[string]any, error) {
-	if len(modulePath) == 0 {
-		return nil, errors.New("no module paths provided to scan.")
-	}
-
-	stdout, _, err := shell.Run(spiderPath, "-o", "spider-json", strings.Join(modulePath, ":"))
-	if err != nil {
-		return nil, err
-	}
-
-	var data map[string]any
-	if err := json.Unmarshal(stdout, &data); err != nil {
-		return nil, fmt.Errorf("could not parse spider JSON output: %w", err)
-	}
-
-	return data, nil
 }

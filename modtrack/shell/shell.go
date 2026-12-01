@@ -25,6 +25,6 @@ func Run(command string, args ...string) ([]byte, []byte, error) {
 	executed := strings.Join(append([]string{name}, args...), " ")
 	details := strings.TrimSpace(stderr.String())
 
-	err = fmt.Errorf("Command `%s` failed (%w): %s", executed, err, details)
+	err = fmt.Errorf("command `%s` failed (%w): %s", executed, err, details)
 	return stdout.Bytes(), stderr.Bytes(), err
 }

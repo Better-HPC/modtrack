@@ -1,10 +1,13 @@
 package lmod
 
 import (
+	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 
 	"github.com/Better-HPC/modtrack/models"
+	"github.com/Better-HPC/modtrack/shell"
 )
 
 // Type for functions used to populate an Inventory from lmod JSON output.
@@ -15,6 +18,24 @@ var spiderParsers = map[string]spiderParser{
 	"7": parseSpiderLmod7,
 	"8": parseSpiderLmod7,
 	"9": parseSpiderLmod7,
+}
+
+func GetLmodPackages(spiderPath string, modulePath []string) (map[string]any, error) {
+	if len(modulePath) == 0 {
+		return nil, errors.New("no module paths provided to scan.")
+	}
+
+	stdout, _, err := shell.Run(spiderPath, "-o", "spider-json", strings.Join(modulePath, ":"))
+	if err != nil {
+		return nil, err
+	}
+
+	var data map[string]any
+	if err := json.Unmarshal(stdout, &data); err != nil {
+		return nil, fmt.Errorf("could not parse spider JSON output: %w", err)
+	}
+
+	return data, nil
 }
 
 // ParseLmodInventory adds the packages described by spider JSON data to inventory.
