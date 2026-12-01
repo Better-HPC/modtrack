@@ -6,9 +6,9 @@ import (
 	"github.com/alecthomas/kong"
 )
 
-const name = "modtrack"
-const description = "Generate SBOMs for HPC Lmod environments."
-const version = "0.0.0"
+const Name = "modtrack"
+const Description = "Generate SBOMs for HPC Lmod environments."
+const Version = "0.0.0"
 
 type CLI struct {
 	// General options
@@ -35,10 +35,10 @@ func (cli *CLI) Validate() error {
 func CreateParser() *kong.Kong {
 	var cli CLI
 	return kong.Must(&cli,
-		kong.Name(name),
-		kong.Description(description),
+		kong.Name(Name),
+		kong.Description(Description),
 		kong.UsageOnError(),
-		kong.Vars{"version": version})
+		kong.Vars{"version": Version})
 }
 
 func ParseArgs(parser *kong.Kong, args []string) (CLI, error) {
