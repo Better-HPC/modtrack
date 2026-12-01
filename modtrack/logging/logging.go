@@ -2,23 +2,40 @@ package logging
 
 import (
 	"io"
-	"log"
 	"os"
+
+	"github.com/pterm/pterm"
+	"golang.org/x/term"
 )
 
-var statusLogger = log.New(io.Discard, "  ", 0)
-var errorLogger = log.New(os.Stderr, "\nerror: ", 0)
+var (
+	success = pterm.PrefixPrinter{
+		Prefix: pterm.Prefix{Text: "✓", Style: pterm.NewStyle(pterm.FgGreen)},
+		Writer: os.Stderr,
+	}
+	failure = pterm.PrefixPrinter{
+		Prefix: pterm.Prefix{Text: "error:", Style: pterm.NewStyle(pterm.FgRed)},
+		Writer: os.Stderr,
+	}
+)
 
 func SetupLogging(verbose bool) {
-	if verbose {
-		statusLogger.SetOutput(os.Stderr)
+	if !verbose {
+		success.Writer = io.Discard
+	}
+
+	// Disable color output when piped, redirected, or NO_COLOR is set
+	if !term.IsTerminal(int(os.Stderr.Fd())) || os.Getenv("NO_COLOR") != "" {
+		pterm.DisableStyling()
 	}
 }
 
 func LogStatusOrExit(err error, format string, v ...any) {
 	if err != nil {
-		errorLogger.Fatal(err)
+		pterm.Fprintln(os.Stderr)
+		failure.Println(err)
+		os.Exit(1)
 	}
 
-	statusLogger.Printf(format, v...)
+	success.Printfln(format, v...)
 }

@@ -19,23 +19,23 @@ func main() {
 
 	// Locate Lmod `module` executable
 	lmodPath, err := lmod.FindLmod()
-	logging.LogStatusOrExit(err, "Using Lmod executable: %s", lmodPath)
+	logging.LogStatusOrExit(err, "Found Lmod executable: %s", lmodPath)
 
 	// Locate Lmod `spider` executable
 	spiderPath, err := lmod.FindSpider()
-	logging.LogStatusOrExit(err, "Using spider executable: %s", spiderPath)
+	logging.LogStatusOrExit(err, "Found spider executable: %s", spiderPath)
 
 	// Fetch Lmod version
 	lmodVersion, err := lmod.GetLmodVersion(lmodPath)
-	logging.LogStatusOrExit(err, "Found Lmod version: %s", lmodVersion)
+	logging.LogStatusOrExit(err, "Using Lmod version: %s", lmodVersion)
 
 	// Fetch Lmod packages
 	spiderData, err := lmod.GetLmodPackages(spiderPath, args.ModulePath)
-	logging.LogStatusOrExit(err, "Found spider data for %d packages", len(spiderData))
+	logging.LogStatusOrExit(err, "Found %d unique module names", len(spiderData))
 
 	// Convert Lmod packages into the standard inventory format
 	inventory, err := lmod.ParseLmodInventory(spiderData, lmodVersion)
-	logging.LogStatusOrExit(err, "Found %d Lmod modulefiles", len(inventory.Packages))
+	logging.LogStatusOrExit(err, "Parsed %d modulefiles", len(inventory.Packages))
 
 	if args.Spack {
 		// TODO: Fetch Spack metadata
@@ -44,9 +44,9 @@ func main() {
 	}
 
 	// Resolve CPEs for each package, in order of precedence
-	// TODO: Load the CPE mapping file
-	// TODO: Use CPEs declared in modulefiles via whatis("CPE: ...")
-	// TODO: Search the NVD CPE service for packages that are still unresolved
+	// TODO: Load the CPE/PURL mapping file
+	// TODO: Use CPEs/PURLs declared in modulefiles via whatis("CPE: ...")
+	// TODO: Derive CPEs/PURLs for packages that are still unresolved
 	// TODO: Mark packages without a CPE as unresolved
 
 	// TODO: Generate the CycloneDX SBOM
