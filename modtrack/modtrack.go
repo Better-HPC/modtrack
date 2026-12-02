@@ -9,6 +9,7 @@ import (
 	"github.com/Better-HPC/modtrack/lmod"
 	"github.com/Better-HPC/modtrack/logging"
 	"github.com/Better-HPC/modtrack/models"
+	"github.com/Better-HPC/modtrack/sbom"
 )
 
 // TODO: Add contexts to manage early termination and timeouts
@@ -68,6 +69,12 @@ func main() {
 	// TODO: Derive CPEs/PURLs for packages that are still unresolved
 	// TODO: Mark packages without a CPE as unresolved
 
-	// TODO: Generate the CycloneDX SBOM
-	// TODO: Write the CycloneDX to disk or STDOUT
+	// Validate the inventory
+	err = inventory.Validate()
+	logging.LogStatusOrExit(err, "Validated inventory")
+
+	// Generate the CycloneDX SBOM and write to disk or STDOUT
+	bom := sbom.Build(&inventory)
+	err = sbom.Write(bom, args.Stdout, args.Output)
+	logging.LogStatusOrExit(err, "Wrote SBOM with %d components", len(inventory.Packages))
 }

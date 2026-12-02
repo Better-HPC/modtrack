@@ -1,12 +1,5 @@
 package models
 
-// ExternalReference is a link to a resource related to a package.
-type ExternalReference struct {
-	// CycloneDX reference type, e.g. "website" or "vcs"
-	Type string
-	URL  string
-}
-
 // Package represents metadata for a single package installation.
 type Package struct {
 	// Unique identifier for the specific installation
@@ -19,19 +12,26 @@ type Package struct {
 	Description SourcedValue[string]
 	Licenses    SourcedValue[[]string]
 
-	// Related resources (homepage, source repository, etc.)
-	References SourcedValue[[]ExternalReference]
-
 	// Identifiers for vulnerability matching
 	CPE  SourcedValue[string]
 	PURL SourcedValue[string]
 
-	// Build and install metadata, emitted as CycloneDX properties
-	CompilerName    SourcedValue[string]
-	CompilerVersion SourcedValue[string]
-	Modulefile      SourcedValue[string]
-	Prefix          SourcedValue[string]
+	// Package metadata emitted as CycloneDX properties
+	Properties map[string]SourcedValue[string]
 
 	// IDs of the packages this package depends on
 	Dependencies SourcedValue[[]string]
+}
+
+// SetProperty records a property, ignoring unset values.
+func (pkg *Package) SetProperty(key string, value SourcedValue[string]) {
+	if !value.IsSet() {
+		return
+	}
+
+	if pkg.Properties == nil {
+		pkg.Properties = make(map[string]SourcedValue[string])
+	}
+
+	pkg.Properties[key] = value
 }

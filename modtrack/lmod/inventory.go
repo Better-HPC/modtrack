@@ -63,14 +63,17 @@ func parseSpiderLmod7(inventory *models.Inventory, data map[string]any) error {
 				return fmt.Errorf("unexpected JSON data for modulefile: %s", path)
 			}
 
-			inventory.AddPackage(&models.Package{
+			pkg := &models.Package{
 				ID:          path,
 				Type:        models.AsSourcedValue(models.SourceLmod, models.TypeApplication),
 				Name:        models.AsSourcedValue(models.SourceLmod, name),
 				Version:     sourceFromLmodString(entry, "Version"),
 				Description: sourceFromLmodString(entry, "Description"),
-				Modulefile:  models.AsSourcedValue(models.SourceLmod, path),
-			})
+			}
+
+			pkg.SetProperty("Module", models.AsSourcedValue(models.SourceLmod, path))
+
+			inventory.AddPackage(pkg)
 		}
 	}
 
