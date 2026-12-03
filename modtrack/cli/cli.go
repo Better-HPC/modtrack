@@ -7,7 +7,9 @@
 package cli
 
 import (
+	"encoding/json"
 	"errors"
+	"fmt"
 
 	"github.com/alecthomas/kong"
 )
@@ -79,6 +81,27 @@ func (o *Options) Validate() error {
 
 	if o.LmodDir == "" {
 		return errors.New("the Lmod install directory is required; specify --lmod-dir or set $LMOD_DIR")
+	}
+
+	// Metadata options must contain valid JSON
+	for _, option := range []struct{ flag, value string }{
+		{"--lifecycles", o.Lifecycles},
+		{"--authors", o.Authors},
+		{"--component", o.Component},
+		{"--manufacturer", o.Manufacturer},
+		{"--supplier", o.Supplier},
+		{"--licenses", o.Licenses},
+		{"--properties", o.Properties},
+		{"--distribution-constraints", o.DistributionConstraints},
+	} {
+		if option.value == "" {
+			continue
+		}
+
+		var parsed any
+		if err := json.Unmarshal([]byte(option.value), &parsed); err != nil {
+			return fmt.Errorf("%s must be valid JSON: %w", option.flag, err)
+		}
 	}
 
 	return nil
