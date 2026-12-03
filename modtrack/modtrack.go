@@ -3,7 +3,7 @@ package main
 import (
 	"errors"
 	"os"
-	"time"
+	"strings"
 
 	"github.com/Better-HPC/modtrack/cli"
 	"github.com/Better-HPC/modtrack/lmod"
@@ -38,25 +38,19 @@ func main() {
 	lmodVersion, err := lmod.GetLmodVersion(lmodPath)
 	logging.LogStatusOrExit(err, "Using Lmod version: %s", lmodVersion)
 
-	// Initialize an empty inventory with metadata
-	// TODO: Its not clear yet if all of these values are actually needed in the metadata object
-	inventory := models.Inventory{
-		Metadata: models.Metadata{
-			Timestamp:   time.Now().UTC(),
-			ToolName:    cli.Name,
-			ToolVersion: cli.Version,
-			ModulePath:  args.ModulePath,
-			LmodVersion: lmodVersion,
-		},
-	}
+	// Initialize an empty inventory and record its provenance
+	inventory := models.NewInventory()
+	inventory.AddTool(cli.Name, cli.Version)
+	inventory.SetMetadataProperty("lmod-version", lmodVersion)
+	inventory.SetMetadataProperty("module-path", strings.Join(args.ModulePath, ":"))
 
 	// Fetch Lmod packages
 	spiderData, err := lmod.GetLmodPackages(spiderPath, args.ModulePath)
 	logging.LogStatusOrExit(err, "Found %d unique module names", len(spiderData))
 
 	// Populate the inventory with the Lmod packages
-	err = lmod.ParseLmodInventory(&inventory, spiderData, lmodVersion)
-	logging.LogStatusOrExit(err, "Parsed %d modulefiles", len(inventory.Packages))
+	err = lmod.ParseLmodInventory(inventory, spiderData, lmodVersion)
+	logging.LogStatusOrExit(err, "Parsed %d modulefiles", len(inventory.Components))
 
 	if args.Spack {
 		// TODO: Fetch Spack metadata
@@ -64,8 +58,6 @@ func main() {
 	}
 
 	// Resolve CPEs for each package, in order of precedence
-	// TODO: Load the CPE/PURL mapping file
-	// TODO: Use CPEs/PURLs declared in modulefiles via whatis("CPE: ...")
 	// TODO: Derive CPEs/PURLs for packages that are still unresolved
 	// TODO: Mark packages without a CPE as unresolved
 
@@ -74,7 +66,7 @@ func main() {
 	logging.LogStatusOrExit(err, "Validated inventory")
 
 	// Generate the CycloneDX SBOM and write to disk or STDOUT
-	bom := sbom.Build(&inventory)
+	bom := sbom.Build(inventory)
 	err = sbom.Write(bom, args.Stdout, args.Output)
-	logging.LogStatusOrExit(err, "Wrote SBOM with %d components", len(inventory.Packages))
+	logging.LogStatusOrExit(err, "Wrote SBOM with %d components", len(inventory.Components))
 }

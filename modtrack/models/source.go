@@ -1,24 +1,5 @@
 package models
 
-// ComponentType is the CycloneDX component type.
-type ComponentType string
-
-const (
-	TypeApplication ComponentType = "application"
-	TypeLibrary     ComponentType = "library"
-	TypeFramework   ComponentType = "framework"
-)
-
-// Valid reports whether the type is one modtrack knows how to emit.
-func (t ComponentType) Valid() bool {
-	switch t {
-	case TypeApplication, TypeLibrary, TypeFramework:
-		return true
-	}
-
-	return false
-}
-
 // Source identifies the data source or process used to determine a value.
 type Source string
 

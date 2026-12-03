@@ -38,7 +38,7 @@ func GetLmodPackages(spiderPath string, modulePath []string) (map[string]any, er
 	return data, nil
 }
 
-// ParseLmodInventory adds the packages described by spider JSON data to inventory.
+// ParseLmodInventory adds the components described by spider JSON data to inventory.
 func ParseLmodInventory(inventory *models.Inventory, data map[string]any, lmodVersion string) error {
 	major, _, _ := strings.Cut(lmodVersion, ".")
 
@@ -63,17 +63,17 @@ func parseSpiderLmod7(inventory *models.Inventory, data map[string]any) error {
 				return fmt.Errorf("unexpected JSON data for modulefile: %s", path)
 			}
 
-			pkg := &models.Package{
-				ID:          path,
+			component := &models.Component{
+				BOMRef:      path,
 				Type:        models.AsSourcedValue(models.SourceLmod, models.TypeApplication),
 				Name:        models.AsSourcedValue(models.SourceLmod, name),
 				Version:     sourceFromLmodString(entry, "Version"),
 				Description: sourceFromLmodString(entry, "Description"),
 			}
 
-			pkg.SetProperty("Module", models.AsSourcedValue(models.SourceLmod, path))
+			component.SetProperty("Module", models.AsSourcedValue(models.SourceLmod, path))
 
-			inventory.AddPackage(pkg)
+			inventory.AddComponent(component)
 		}
 	}
 
