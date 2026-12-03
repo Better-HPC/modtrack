@@ -1,3 +1,9 @@
+// Package cli defines the `modtrack` command-line interface and argument parsing logic.
+//
+// This package is a thin layer over the Kong package. [CreateParser] builds a
+// parser from the [CLI] option definitions, and [ParseArgs] uses it to populate
+// a [CLI] value from raw arguments. Argument validation is defined in [Validate]
+// and is called automatically by Kong when parsing arguments.
 package cli
 
 import (
@@ -10,6 +16,26 @@ const Name = "modtrack"
 const Description = "Generate SBOMs for HPC Lmod environments."
 const Version = "0.0.0"
 
+// groups defines help text for CLI argument groups.
+var groups = []kong.Group{
+	{
+		Key:         "discovery",
+		Title:       "Discovery:",
+		Description: "Control where modtrack looks for installed software.",
+	},
+	{
+		Key:         "output",
+		Title:       "Output:",
+		Description: "Choose where the generated SBOM is written.",
+	},
+	{
+		Key:         "metadata",
+		Title:       "Metadata:",
+		Description: "Optionally add CycloneDX metadata to the SBOM. Each value is a JSON string.",
+	},
+}
+
+// CLI is the set of command-line options accepted by modtrack.
 type CLI struct {
 	// General options
 	Version kong.VersionFlag `help:"Display the application version."`
@@ -36,6 +62,7 @@ type CLI struct {
 	DistributionConstraints string `name:"distribution-constraints" help:"JSON object of SBOM distribution constraints (metadata.distributionConstraints)." placeholder:"JSON" group:"metadata"`
 }
 
+// Validate checks parsed CLI options for invalid values or combinations.
 func (cli *CLI) Validate() error {
 	if !cli.Stdout && cli.Output == "" {
 		return errors.New("at least one output destination is required; specify --stdout or --output")
@@ -44,32 +71,18 @@ func (cli *CLI) Validate() error {
 	return nil
 }
 
+// CreateParser returns a Kong CLI parser pre-configured with the modtrack interface.
 func CreateParser() *kong.Kong {
 	var cli CLI
 	return kong.Must(&cli,
 		kong.Name(Name),
 		kong.Description(Description),
 		kong.UsageOnError(),
-		kong.ExplicitGroups([]kong.Group{
-			{
-				Key:         "discovery",
-				Title:       "Discovery:",
-				Description: "Control where modtrack looks for installed software.",
-			},
-			{
-				Key:         "output",
-				Title:       "Output:",
-				Description: "Choose where the generated SBOM is written.",
-			},
-			{
-				Key:         "metadata",
-				Title:       "Metadata:",
-				Description: "Optionally add CycloneDX metadata to the SBOM. Each value is a JSON string.",
-			},
-		}),
+		kong.ExplicitGroups(groups),
 		kong.Vars{"version": Version})
 }
 
+// ParseArgs parses CLI arguments and returns the populated CLI options.
 func ParseArgs(parser *kong.Kong, args []string) (CLI, error) {
 	_, err := parser.Parse(args)
 	return parser.Model.Target.Interface().(CLI), err
