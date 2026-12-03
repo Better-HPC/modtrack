@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"regexp"
 
-	"github.com/Better-HPC/modtrack/shell"
+	"github.com/Better-HPC/modtrack/command"
 )
 
 // Executable discovery and version detection for the Lmod `module` and `spider` commands.
@@ -59,9 +59,9 @@ func FindSpider() (string, error) {
 	return path, nil
 }
 
-// FetchModuleVersion returns the version reported by the `module` executable at moduleExe.
-func FetchModuleVersion(moduleExe string) (string, error) {
-	stdout, stderr, err := shell.Run(moduleExe, "--version")
+// FetchModuleVersion returns the version reported by the `module` executable at moduleExec.
+func FetchModuleVersion(moduleExec string) (string, error) {
+	stdout, stderr, err := command.Run(moduleExec, "--version")
 	if err != nil {
 		return "", err
 	}
@@ -77,9 +77,9 @@ func FetchModuleVersion(moduleExe string) (string, error) {
 	return string(match[1]), nil
 }
 
-// FetchSpiderVersion returns the version reported by the `spider` executable at spiderExe.
-func FetchSpiderVersion(spiderExe string) (string, error) {
-	stdout, stderr, err := shell.Run(spiderExe, "--version")
+// FetchSpiderVersion returns the version reported by the `spider` executable at spiderExec.
+func FetchSpiderVersion(spiderExec string) (string, error) {
+	stdout, stderr, err := command.Run(spiderExec, "--version")
 	if err != nil {
 		return "", err
 	}

@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/Better-HPC/modtrack/command"
 	"github.com/Better-HPC/modtrack/models"
-	"github.com/Better-HPC/modtrack/shell"
 )
 
 // Retrieval and parsing of `spider` module data into inventory components.
@@ -27,12 +27,12 @@ var spiderParsers = map[string]spiderParser{
 }
 
 // FetchSpiderData runs `spider` over modulePath and returns the decoded JSON output.
-func FetchSpiderData(spiderExe string, modulePath []string) (map[string]any, error) {
+func FetchSpiderData(spiderExec string, modulePath []string) (map[string]any, error) {
 	if len(modulePath) == 0 {
 		return nil, errors.New("no module paths provided to scan")
 	}
 
-	stdout, _, err := shell.Run(spiderExe, "-o", "spider-json", strings.Join(modulePath, ":"))
+	stdout, _, err := command.Run(spiderExec, "-o", "spider-json", strings.Join(modulePath, ":"))
 	if err != nil {
 		return nil, err
 	}
@@ -64,14 +64,14 @@ func ParseInventory(inventory *models.Inventory, data map[string]any, moduleVers
 //
 // Parsed module data is used to populate the passed inventory object.
 func parseSpiderV7(inventory *models.Inventory, data map[string]any) error {
-	for name, value := range data {
-		modulefiles, ok := value.(map[string]any)
+	for name, packageData := range data {
+		modulefiles, ok := packageData.(map[string]any)
 		if !ok {
 			return fmt.Errorf("unexpected JSON data for package: %s", name)
 		}
 
-		for path, value := range modulefiles {
-			entry, ok := value.(map[string]any)
+		for path, modulefileData := range modulefiles {
+			entry, ok := modulefileData.(map[string]any)
 			if !ok {
 				return fmt.Errorf("unexpected JSON data for modulefile: %s", path)
 			}
@@ -96,7 +96,7 @@ func parseSpiderV7(inventory *models.Inventory, data map[string]any) error {
 // sourcedString is a helper function used to return entry[key] as a SourcedValue type.
 //
 // Returns the given value as a SourcedValue, or an unset value when the
-// key is missing, empty, or not a string
+// key is missing, empty, or not a string.
 func sourcedString(entry map[string]any, key string) models.SourcedValue[string] {
 	value, _ := entry[key].(string)
 	if value == "" {
