@@ -73,6 +73,14 @@ func (o *Options) Validate() error {
 		return errors.New("at least one output destination is required; specify --stdout or --output")
 	}
 
+	if o.LmodCmd == "" {
+		return errors.New("the `module` executable is required; specify --lmod-cmd or set $LMOD_CMD")
+	}
+
+	if o.LmodDir == "" {
+		return errors.New("the Lmod install directory is required; specify --lmod-dir or set $LMOD_DIR")
+	}
+
 	return nil
 }
 

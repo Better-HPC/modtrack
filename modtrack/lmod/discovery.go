@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
-	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
@@ -14,46 +13,40 @@ import (
 
 // Executable discovery and version detection for the Lmod `module` and `spider` commands.
 //
-// Each executable is located through the environment variables Lmod provides for
-// it and then queried for its version, which the rest of the package uses to
-// select version-specific behavior.
-
-// installDirEnvVar names the environment variable holding the Lmod install directory.
-const installDirEnvVar = "LMOD_DIR"
-
-// moduleCmdEnvVar names the environment variable holding the `module` executable.
-const moduleCmdEnvVar = "LMOD_CMD"
+// Each executable is located from a caller-supplied command or install directory
+// and then queried for its version, which the rest of the package uses to select
+// version-specific behavior.
 
 // moduleVersionPattern matches the version banner printed by `module`, e.g.
 // "Modules based on Lua: Version 8.7.24  2023-05-04 15:12 -05:00"
 var moduleVersionPattern = regexp.MustCompile(`Version\s+(\d+(?:\.\d+)+\S*)`)
 
-// FindModule returns the path to the `module` executable named by `$LMOD_CMD`.
-func FindModule() (string, error) {
-	command := os.Getenv(moduleCmdEnvVar)
-	if command == "" {
-		return "", errors.New("$LMOD_CMD is not set")
+// FindModule returns the path to the `module` executable named by moduleCmd.
+//
+// The moduleCmd value may be a file path or a command name resolved through `$PATH`.
+func FindModule(moduleCmd string) (string, error) {
+	if moduleCmd == "" {
+		return "", errors.New("no module executable was specified")
 	}
 
-	path, err := exec.LookPath(command)
+	path, err := exec.LookPath(moduleCmd)
 	if err != nil {
-		return "", fmt.Errorf("$LMOD_CMD is not an executable file: %s", command)
+		return "", fmt.Errorf("module executable is not an executable file: %s", moduleCmd)
 	}
 
 	return path, nil
 }
 
-// FindSpider returns the path to the `spider` executable in the directory named by `$LMOD_DIR`.
-func FindSpider() (string, error) {
-	installDir := os.Getenv(installDirEnvVar)
+// FindSpider returns the path to the `spider` executable in the Lmod install directory installDir.
+func FindSpider(installDir string) (string, error) {
 	if installDir == "" {
-		return "", errors.New("$LMOD_DIR is not set")
+		return "", errors.New("no Lmod install directory was specified")
 	}
 
-	command := filepath.Join(installDir, "spider")
-	path, err := exec.LookPath(command)
+	spiderCmd := filepath.Join(installDir, "spider")
+	path, err := exec.LookPath(spiderCmd)
 	if err != nil {
-		return "", fmt.Errorf("$LMOD_DIR does not contain the executable `spider`: %s", command)
+		return "", fmt.Errorf("Lmod install directory does not contain the executable `spider`: %s", spiderCmd)
 	}
 
 	return path, nil

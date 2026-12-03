@@ -1,4 +1,4 @@
-// Package cmd provides external command execution and output capture.
+// Package command provides external command execution and output capture.
 //
 // Commands are run directly and not through a shell, so arguments are passed
 // verbatim with no expansion or quoting. Output is captured in memory and

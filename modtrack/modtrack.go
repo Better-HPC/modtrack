@@ -27,7 +27,7 @@ func main() {
 	}
 
 	// Locate the `module` executable
-	moduleExec, err := lmod.FindModule()
+	moduleExec, err := lmod.FindModule(args.LmodCmd)
 	logging.DisplayStatusOrExit(err, "Found module executable: %s", moduleExec)
 
 	// Fetch the `module` version
@@ -35,7 +35,7 @@ func main() {
 	logging.DisplayStatusOrExit(err, "Using module version: %s", moduleVersion)
 
 	// Locate the `spider` executable
-	spiderExec, err := lmod.FindSpider()
+	spiderExec, err := lmod.FindSpider(args.LmodDir)
 	logging.DisplayStatusOrExit(err, "Found spider executable: %s", spiderExec)
 
 	// Fetch the `spider` version
