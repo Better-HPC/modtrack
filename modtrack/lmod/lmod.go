@@ -49,6 +49,7 @@ func FindSpider() (string, error) {
 	return path, nil
 }
 
+// GetLmodVersion returns the version reported by the Lmod executable at lmodPath.
 func GetLmodVersion(lmodPath string) (string, error) {
 	stdout, stderr, err := shell.Run(lmodPath, "--version")
 	if err != nil {
@@ -64,4 +65,25 @@ func GetLmodVersion(lmodPath string) (string, error) {
 	}
 
 	return string(match[1]), nil
+}
+
+// GetSpiderVersion returns the version reported by the spider executable at spiderPath.
+func GetSpiderVersion(spiderPath string) (string, error) {
+	stdout, stderr, err := shell.Run(spiderPath, "--version")
+	if err != nil {
+		return "", err
+	}
+
+	// Spider prints a bare version number.
+	// Prefer stdout, but fall back to stderr.
+	version := string(bytes.TrimSpace(stdout))
+	if version == "" {
+		version = string(bytes.TrimSpace(stderr))
+	}
+
+	if version == "" {
+		return "", errors.New("spider did not report a version")
+	}
+
+	return version, nil
 }

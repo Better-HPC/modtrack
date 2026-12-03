@@ -30,13 +30,17 @@ func main() {
 	lmodPath, err := lmod.FindLmod()
 	logging.LogStatusOrExit(err, "Found Lmod executable: %s", lmodPath)
 
+	// Fetch Lmod version
+	lmodVersion, err := lmod.GetLmodVersion(lmodPath)
+	logging.LogStatusOrExit(err, "Using Lmod version: %s", lmodVersion)
+
 	// Locate Lmod `spider` executable
 	spiderPath, err := lmod.FindSpider()
 	logging.LogStatusOrExit(err, "Found spider executable: %s", spiderPath)
 
-	// Fetch Lmod version
-	lmodVersion, err := lmod.GetLmodVersion(lmodPath)
-	logging.LogStatusOrExit(err, "Using Lmod version: %s", lmodVersion)
+	// Fetch spider version
+	spiderVersion, err := lmod.GetSpiderVersion(spiderPath)
+	logging.LogStatusOrExit(err, "Using spider version: %s", spiderVersion)
 
 	// Initialize an empty inventory and record its provenance
 	inventory := models.NewInventory()
