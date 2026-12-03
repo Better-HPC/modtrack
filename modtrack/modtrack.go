@@ -26,34 +26,34 @@ func main() {
 		logging.LogStatusOrExit(errors.New("Spack is not yet supported"), "")
 	}
 
-	// Locate Lmod `module` executable
-	lmodPath, err := lmod.FindLmod()
-	logging.LogStatusOrExit(err, "Found Lmod executable: %s", lmodPath)
+	// Locate the `module` executable
+	moduleExec, err := lmod.FindModule()
+	logging.LogStatusOrExit(err, "Found module executable: %s", moduleExec)
 
-	// Fetch Lmod version
-	lmodVersion, err := lmod.GetLmodVersion(lmodPath)
-	logging.LogStatusOrExit(err, "Using Lmod version: %s", lmodVersion)
+	// Fetch the `module` version
+	moduleVersion, err := lmod.FetchModuleVersion(moduleExec)
+	logging.LogStatusOrExit(err, "Using module version: %s", moduleVersion)
 
-	// Locate Lmod `spider` executable
-	spiderPath, err := lmod.FindSpider()
-	logging.LogStatusOrExit(err, "Found spider executable: %s", spiderPath)
+	// Locate the `spider` executable
+	spiderExec, err := lmod.FindSpider()
+	logging.LogStatusOrExit(err, "Found spider executable: %s", spiderExec)
 
-	// Fetch spider version
-	spiderVersion, err := lmod.GetSpiderVersion(spiderPath)
+	// Fetch the `spider` version
+	spiderVersion, err := lmod.FetchSpiderVersion(spiderExec)
 	logging.LogStatusOrExit(err, "Using spider version: %s", spiderVersion)
 
 	// Initialize an empty inventory and record its provenance
 	inventory := models.NewInventory()
 	inventory.AddTool(cli.Name, cli.Version)
-	inventory.SetMetadataProperty("lmod-version", lmodVersion)
+	inventory.SetMetadataProperty("lmod-version", moduleVersion)
 	inventory.SetMetadataProperty("module-path", strings.Join(args.ModulePath, ":"))
 
-	// Fetch Lmod packages
-	spiderData, err := lmod.GetLmodPackages(spiderPath, args.ModulePath)
+	// Fetch package data with `spider`
+	spiderData, err := lmod.FetchSpiderData(spiderExec, args.ModulePath)
 	logging.LogStatusOrExit(err, "Found %d unique module names", len(spiderData))
 
-	// Populate the inventory with the Lmod packages
-	err = lmod.ParseLmodInventory(inventory, spiderData, lmodVersion)
+	// Populate the inventory with the `spider` data
+	err = lmod.ParseInventory(inventory, spiderData, moduleVersion)
 	logging.LogStatusOrExit(err, "Parsed %d modulefiles", len(inventory.Components))
 
 	if args.Spack {

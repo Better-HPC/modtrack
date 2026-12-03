@@ -1,9 +1,9 @@
 // Package cli defines the `modtrack` command-line interface and argument parsing logic.
 //
 // This package is a thin layer over the Kong package. [CreateParser] builds a
-// parser from the [CLI] option definitions, and [ParseArgs] uses it to populate
-// a [CLI] value from raw arguments. Argument validation is defined in [Validate]
-// and is called automatically by Kong when parsing arguments.
+// parser from the [Options] definitions, and [ParseArgs] uses it to populate an
+// [Options] value from raw arguments. Argument validation is defined in
+// [Options.Validate] and is called automatically by Kong when parsing arguments.
 package cli
 
 import (
@@ -12,8 +12,13 @@ import (
 	"github.com/alecthomas/kong"
 )
 
+// Name is the application name.
 const Name = "modtrack"
+
+// Description is the one-line application summary shown in help output.
 const Description = "Generate SBOMs for HPC Lmod environments."
+
+// Version is the application version.
 const Version = "0.0.0"
 
 // groups defines help text for CLI argument groups.
@@ -35,8 +40,8 @@ var groups = []kong.Group{
 	},
 }
 
-// CLI is the set of command-line options accepted by modtrack.
-type CLI struct {
+// Options is the set of command-line options accepted by modtrack.
+type Options struct {
 	// General options
 	Version kong.VersionFlag `help:"Display the application version."`
 	Verbose bool             `help:"Display status messages using STDERR."`
@@ -63,8 +68,8 @@ type CLI struct {
 }
 
 // Validate checks parsed CLI options for invalid values or combinations.
-func (cli *CLI) Validate() error {
-	if !cli.Stdout && cli.Output == "" {
+func (o *Options) Validate() error {
+	if !o.Stdout && o.Output == "" {
 		return errors.New("at least one output destination is required; specify --stdout or --output")
 	}
 
@@ -73,8 +78,8 @@ func (cli *CLI) Validate() error {
 
 // CreateParser returns a Kong CLI parser pre-configured with the modtrack interface.
 func CreateParser() *kong.Kong {
-	var cli CLI
-	return kong.Must(&cli,
+	var options Options
+	return kong.Must(&options,
 		kong.Name(Name),
 		kong.Description(Description),
 		kong.UsageOnError(),
@@ -82,8 +87,8 @@ func CreateParser() *kong.Kong {
 		kong.Vars{"version": Version})
 }
 
-// ParseArgs parses CLI arguments and returns the populated CLI options.
-func ParseArgs(parser *kong.Kong, args []string) (CLI, error) {
+// ParseArgs parses CLI arguments and returns the populated Options.
+func ParseArgs(parser *kong.Kong, args []string) (Options, error) {
 	_, err := parser.Parse(args)
-	return parser.Model.Target.Interface().(CLI), err
+	return parser.Model.Target.Interface().(Options), err
 }
