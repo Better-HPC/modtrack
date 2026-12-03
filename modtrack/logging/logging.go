@@ -1,9 +1,9 @@
 // Package logging provides status and error reporting for command-line output.
 //
 // Messages are written to stderr so they never mix with data written to stdout.
-// Success messages are shown only in verbose mode, while errors are always shown
-// and terminate the process. Call [Setup] once at startup, then report each
-// step's outcome with [DisplayStatusOrExit].
+// Success messages are shown only in verbose mode, while errors are always shown.
+// Call [Setup] once at startup, report each completed step with [DisplayStatus],
+// and report a fatal error with [DisplayError].
 package logging
 
 import (
@@ -43,17 +43,17 @@ func Setup(verbose bool) {
 	}
 }
 
-// DisplayStatusOrExit reports the outcome of an operation.
+// DisplayStatus prints a formatted success message.
 //
-// If err is non-nil, it prints the error to stderr and exits the process with
-// status 1. Otherwise, it prints the formatted success message. See [Setup]
-// for notes on application verbosity and the handling of success messages.
-func DisplayStatusOrExit(err error, format string, args ...any) {
-	if err != nil {
-		pterm.Fprintln(os.Stderr)
-		failure.Println(err)
-		os.Exit(1)
-	}
-
+// See [Setup] for notes on application verbosity and the handling of success messages.
+func DisplayStatus(format string, args ...any) {
 	success.Printfln(format, args...)
+}
+
+// DisplayError prints err to stderr.
+//
+// The message is always shown, regardless of verbosity.
+func DisplayError(err error) {
+	pterm.Fprintln(os.Stderr)
+	failure.Println(err)
 }

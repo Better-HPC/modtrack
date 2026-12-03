@@ -1,6 +1,7 @@
 package lmod
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -27,12 +28,12 @@ var spiderParsers = map[string]spiderParser{
 }
 
 // FetchSpiderData runs `spider` over modulePath and returns the decoded JSON output.
-func FetchSpiderData(spiderExec string, modulePath []string) (map[string]any, error) {
+func FetchSpiderData(ctx context.Context, spiderExec string, modulePath []string) (map[string]any, error) {
 	if len(modulePath) == 0 {
 		return nil, errors.New("no module paths provided to scan")
 	}
 
-	stdout, _, err := command.Run(spiderExec, "-o", "spider-json", strings.Join(modulePath, ":"))
+	stdout, _, err := command.Run(ctx, spiderExec, "-o", "spider-json", strings.Join(modulePath, ":"))
 	if err != nil {
 		return nil, err
 	}
