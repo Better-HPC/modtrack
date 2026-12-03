@@ -19,28 +19,28 @@ func main() {
 	// Parse CLI options
 	args, err := cli.ParseArgs(parser, os.Args[1:])
 	parser.FatalIfErrorf(err)
-	logging.SetupLogging(args.Verbose)
+	logging.Setup(args.Verbose)
 
 	// TODO: Drop this once spack support is added
 	if args.Spack {
-		logging.LogStatusOrExit(errors.New("Spack is not yet supported"), "")
+		logging.DisplayStatusOrExit(errors.New("Spack is not yet supported"), "")
 	}
 
 	// Locate the `module` executable
 	moduleExec, err := lmod.FindModule()
-	logging.LogStatusOrExit(err, "Found module executable: %s", moduleExec)
+	logging.DisplayStatusOrExit(err, "Found module executable: %s", moduleExec)
 
 	// Fetch the `module` version
 	moduleVersion, err := lmod.FetchModuleVersion(moduleExec)
-	logging.LogStatusOrExit(err, "Using module version: %s", moduleVersion)
+	logging.DisplayStatusOrExit(err, "Using module version: %s", moduleVersion)
 
 	// Locate the `spider` executable
 	spiderExec, err := lmod.FindSpider()
-	logging.LogStatusOrExit(err, "Found spider executable: %s", spiderExec)
+	logging.DisplayStatusOrExit(err, "Found spider executable: %s", spiderExec)
 
 	// Fetch the `spider` version
 	spiderVersion, err := lmod.FetchSpiderVersion(spiderExec)
-	logging.LogStatusOrExit(err, "Using spider version: %s", spiderVersion)
+	logging.DisplayStatusOrExit(err, "Using spider version: %s", spiderVersion)
 
 	// Initialize an empty inventory and record its provenance
 	inventory := models.NewInventory()
@@ -50,11 +50,11 @@ func main() {
 
 	// Fetch package data with `spider`
 	spiderData, err := lmod.FetchSpiderData(spiderExec, args.ModulePath)
-	logging.LogStatusOrExit(err, "Found %d unique module names", len(spiderData))
+	logging.DisplayStatusOrExit(err, "Found %d unique module names", len(spiderData))
 
 	// Populate the inventory with the `spider` data
 	err = lmod.ParseInventory(inventory, spiderData, moduleVersion)
-	logging.LogStatusOrExit(err, "Parsed %d modulefiles", len(inventory.Components))
+	logging.DisplayStatusOrExit(err, "Parsed %d modulefiles", len(inventory.Components))
 
 	if args.Spack {
 		// TODO: Fetch Spack metadata
@@ -67,10 +67,10 @@ func main() {
 
 	// Validate the inventory
 	err = inventory.Validate()
-	logging.LogStatusOrExit(err, "Validated inventory")
+	logging.DisplayStatusOrExit(err, "Validated inventory")
 
 	// Generate the CycloneDX SBOM and write to disk or STDOUT
 	bom := sbom.Build(inventory)
 	err = sbom.Write(bom, args.Stdout, args.Output)
-	logging.LogStatusOrExit(err, "Wrote SBOM with %d components", len(inventory.Components))
+	logging.DisplayStatusOrExit(err, "Wrote SBOM with %d components", len(inventory.Components))
 }
