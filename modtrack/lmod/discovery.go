@@ -2,6 +2,7 @@ package lmod
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"fmt"
 	"os/exec"
@@ -53,8 +54,8 @@ func FindSpider(installDir string) (string, error) {
 }
 
 // FetchModuleVersion returns the version reported by the `module` executable at moduleExec.
-func FetchModuleVersion(moduleExec string) (string, error) {
-	stdout, stderr, err := command.Run(moduleExec, "--version")
+func FetchModuleVersion(ctx context.Context, moduleExec string) (string, error) {
+	stdout, stderr, err := command.Run(ctx, moduleExec, "--version")
 	if err != nil {
 		return "", err
 	}
@@ -71,8 +72,8 @@ func FetchModuleVersion(moduleExec string) (string, error) {
 }
 
 // FetchSpiderVersion returns the version reported by the `spider` executable at spiderExec.
-func FetchSpiderVersion(spiderExec string) (string, error) {
-	stdout, stderr, err := command.Run(spiderExec, "--version")
+func FetchSpiderVersion(ctx context.Context, spiderExec string) (string, error) {
+	stdout, stderr, err := command.Run(ctx, spiderExec, "--version")
 	if err != nil {
 		return "", err
 	}

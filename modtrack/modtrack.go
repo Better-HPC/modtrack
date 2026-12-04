@@ -1,9 +1,12 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"os"
+	"os/signal"
 	"strings"
+	"syscall"
 
 	"github.com/Better-HPC/modtrack/cli"
 	"github.com/Better-HPC/modtrack/lmod"
@@ -18,25 +21,23 @@ func main() {
 	args, err := cli.ParseArgs(parser, os.Args[1:])
 	parser.FatalIfErrorf(err)
 
-	// Initialize and execute the application
+	// Configure signal handling and logging
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	logging.Setup(args.Verbose)
-	code, err := run(args)
+
+	// Execute the application
+	code, err := run(ctx, args)
 	if err != nil {
 		logging.DisplayFailure(err)
 	}
 
-	// Propagate the application exit code
+	// Release signal handlers and propagate the application exit code
+	stop()
 	os.Exit(code)
 }
 
 // run executes modtrack with the given CLI arguments and returns the process exit status.
-// TODO: Add contexts to manage early termination and timeouts
-func run(args cli.Options) (int, error) {
-	// TODO: Drop this once spack support is added
-	if args.Spack {
-		return 1, errors.New("Spack is not yet supported")
-	}
-
+func run(ctx context.Context, args cli.Options) (int, error) {
 	// Locate the `module` executable
 	moduleExec, err := lmod.FindModule(args.LmodCmd)
 	if err != nil {
@@ -45,7 +46,7 @@ func run(args cli.Options) (int, error) {
 	logging.DisplaySuccess("Found module executable: %s", moduleExec)
 
 	// Fetch the `module` version
-	moduleVersion, err := lmod.FetchModuleVersion(moduleExec)
+	moduleVersion, err := lmod.FetchModuleVersion(ctx, moduleExec)
 	if err != nil {
 		return 1, err
 	}
@@ -59,21 +60,21 @@ func run(args cli.Options) (int, error) {
 	logging.DisplaySuccess("Found spider executable: %s", spiderExec)
 
 	// Fetch the `spider` version
-	spiderVersion, err := lmod.FetchSpiderVersion(spiderExec)
+	spiderVersion, err := lmod.FetchSpiderVersion(ctx, spiderExec)
 	if err != nil {
 		return 1, err
 	}
 	logging.DisplaySuccess("Using spider version: %s", spiderVersion)
 
 	// Initialize an empty inventory and record its provenance
-	// TODO: add explicit build step function
+	// TODO: Add a dedicated function for initializing the inventory
 	inventory := models.NewInventory()
 	inventory.AddTool(cli.Name, cli.Version)
 	inventory.SetMetadataProperty("lmod-version", moduleVersion)
 	inventory.SetMetadataProperty("module-path", strings.Join(args.ModulePath, ":"))
 
 	// Fetch package data with `spider`
-	spiderData, err := lmod.FetchSpiderData(spiderExec, args.ModulePath)
+	spiderData, err := lmod.FetchSpiderData(ctx, spiderExec, args.ModulePath)
 	if err != nil {
 		return 1, err
 	}
@@ -88,6 +89,7 @@ func run(args cli.Options) (int, error) {
 	if args.Spack {
 		// TODO: Fetch Spack metadata
 		// TODO: Update Lmod inventory with Spack metadata
+		return 1, errors.New("Spack is not yet supported")
 	}
 
 	// Resolve CPEs for each package, in order of precedence
