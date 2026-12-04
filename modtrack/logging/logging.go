@@ -3,7 +3,7 @@
 // Messages are written to stderr so they never mix with data written to stdout.
 // Success messages are shown only in verbose mode, while errors are always shown
 // and terminate the process. Call [Setup] once at startup, then report each
-// step's outcome with [DisplayStatusOrExit].
+// step's outcome with [DisplaySuccess] or [DisplayFailure].
 package logging
 
 import (
@@ -43,17 +43,13 @@ func Setup(verbose bool) {
 	}
 }
 
-// DisplayStatusOrExit reports the outcome of an operation.
-//
-// If err is non-nil, it prints the error to stderr and exits the process with
-// status 1. Otherwise, it prints the formatted success message. See [Setup]
-// for notes on application verbosity and the handling of success messages.
-func DisplayStatusOrExit(err error, format string, args ...any) {
-	if err != nil {
-		pterm.Fprintln(os.Stderr)
-		failure.Println(err)
-		os.Exit(1)
-	}
-
+// DisplaySuccess prints a formatted success message to the CLI
+func DisplaySuccess(format string, args ...any) {
 	success.Printfln(format, args...)
+}
+
+// DisplayFailure prints a formatted failure message to the CLI
+func DisplayFailure(err error) {
+	pterm.Fprintln(os.Stderr)
+	failure.Println(err)
 }
