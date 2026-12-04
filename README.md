@@ -1,79 +1,87 @@
 # modtrack
 
-ModTrack is a CLI tool for generating Software Bills of Materials (SBOMs) for HPC environments managed with Lmod.
+ModTrack is a CLI tool for generating Software Bills of Materials (SBOMs) for HPC environments.
 
 **This project is under early development and is still in a preliminary research phase.**
 
 ## Motivation
 
-HPC environments regularly provide hundreds if not thousands of software packages through Lmod.
-In many cases these packages are built from source using several versions and compiler combinations.
-More recently, package managers like Spack have automated this process and some improvement to software provenance.
-However, Lmod libraries remain largely invisible to standard vulnerability scanning, leaving HPC centers vulnerable to
-an unknown array of security vulnerabilities.
+High-performance computing (HPC) environments typically provide users with extensive software ecosystems using Lmod.
+These libraries often contain hundreds or even thousands of software packages installed using a wide range of compilers,
+toolchains, and target architectures, resulting in complex and heterogeneous software environments.
+Package management frameworks such as Spack and EasyBuild have helped streamline software deployment and improve
+build reproducibility, however these advances have provided minimal improvement to managing software province.
+Software installed within Lmod-managed environments remains largely invisible to conventional vulnerability scanning,
+leaving HPC facilities vulnerable to potentially significant but poorly characterized security risks.
 
-## Features
+ModTrack addresses this gap by generating Software Bills of Materials (SBOMs) directly from Lmod module trees.
+Installed packages are discovered by querying Lmod's own maintained inventory, providing an up-to-date representation
+of the software environment. The resulting inventory is enriched with package metadata from optional secondary sources
+and assigned unique identifiers to support vulnerability matching against vulnerability databases. ModTrack's
+features include:
 
-- **Dynamic discovery from Lmod.** modtrack reads module trees directly from Lmod to ensure it is using the
-  most up-to-date software inventory.
-- **Distinct installations.** Separate installations of the same software and version (e.g. builds with different
-  compilers) are tracked as separate components.
-- **CPE identification for vulnerability matching.** Each component is assigned a CPE so tools can match it against the
-  National Vulnerability Database (NVD).
-- **Optional Spack enrichment.** When Spack support is available and enabled, Spack metadata is used to enrich package
-  identification and metadata.
-- **Standards-compliant output.** SBOMs are written as CycloneDX JSON.
+ModTrack's features include:
 
-## CPE resolution
+- **Dynamic discovery from Lmod.** ModTrack queries Lmod's maintained module inventory to generate an up-to-date
+  representation of the installed software environment.
+- **Optional Spack/EasyBuild enrichment.** When available and enabled, metadata from Spack and EasyBuild is used to
+  improve package identification and enrich component metadata.
+- **Metadata provenance.** Enriched metadata retains its source information, ensuring metadata fields can be traced
+  back to their original source.
+- **CPE/PURL identification.** Where possible, components are assigned CPE and/or PURL identifiers to support matching
+  against vulnerability databases.
+- **Standards-compliant output.** SBOMs are generated in CycloneDX JSON format.
 
-Vulnerability databases such as the National Vulnerability Database (NVD) identify affected software by CPE (Common
-Platform Enumeration). Without a CPE, an SBOM component cannot be matched to known vulnerabilities.
-modtrack resolves CPEs in the following order:
+## Usage
 
-1. **Declared in the modulefile.** If a modulefile declares a CPE, it is always used as-is.
-   Sites can declare one with a `whatis` line:
+The examples below demonstrate common ModTrack workflows.
+For a complete list of available options and their descriptions, see `modtrack --help`.
 
-   ```lua
-   whatis("CPE: cpe:2.3:a:gnu:gcc:12.2.0:*:*:*:*:*:*:*")
-   ```
+### Basic SBOM generation
 
-2. **Defined in a CPE mapping file.** If no CPE is declared in the modulefile, modtrack checks the site's CPE mapping
-   file, if one is provided.
+Modtrack automatically resolves the current Lmod library and writes the resulting SBOM to a user provided destination.
 
-3. **Resolved through an NVD search.** If neither source defines a CPE, modtrack searches the NVD's CPE dictionary for a
-   matching product and version.
+```bash
+# Write SBOM to file
+modtrack --output sbom.json 
 
-4. **Unresolved.** If no match is found, the component is still included in the SBOM and marked as having no CPE, so
-   gaps in vulnerability coverage are visible rather than silent.
-
-### CPE mapping file
-
-Editing modulefiles is often impractical, especially when they are generated by tools like Spack or EasyBuild.
-A CPE mapping file lets sites define CPEs centrally instead.
-The file maps packages to CPEs in two ways:
-
-```yaml
-# Map package names to an NVD vendor and product.
-# modtrack fills in the version from each module.
-products:
-  gcc: gnu:gcc
-  openmpi: open-mpi:open_mpi
-  hdf5: hdfgroup:hdf5
-
-# Set the complete CPE for a specific module, using its full module name.
-# Use this when a module's version does not match the upstream version.
-modules:
-  openmpi/4.1.5-GCC-12.3.0: cpe:2.3:a:open-mpi:open_mpi:4.1.5:*:*:*:*:*:*:*
+# Write SBOM to STDOUT
+modtrack --stdout
 ```
 
-A `modules` entry for a module's full name takes precedence over a `products` entry for its package name.
+By default, ModTrack uses standard environment variables to determine where software is installed (I.e., `$MODULEPATH`
+`$LMOD_CMD`, and `$LMOD_DIR`). These locations can be overridden directly through command-line arguments.
+Multiple module paths can be provided to scan multiple software trees in a single invocation.
 
-## Spack integration
+```bash
+modtrack \
+  --module-path /opt/modules/Core:/opt/modules/Compiler \
+  --lmod-cmd /opt/lmod/lmod/libexec/lmod \
+  --lmod-dir /opt/lmod/lmod \
+  --output sbom.json
+```
 
-Spack integration is optional. When Spack metadata is available, modtrack uses it to improve the inventory with:
+### Spack support
 
-- **Package identity:** standardized package names and clean upstream versions, which make CPE resolution more reliable.
-- **Build information:** compilers, variants, and build hashes for each installation.
-- **Dependencies:** the full dependency graph, including libraries that have no modulefile of their own.
+When Spack is available, its package metadata can optionally be used to improve package identification and enrich
+discovered components. Enable Spack discovery with the `--spack` flag.
 
-Packages that Spack did not install are still reported from their Lmod data.
+```bash
+modtrack --spack --output sbom.json
+```
+
+### Adding SBOM metadata
+
+ModTrack supports adding user-provided metadata to the CycloneDX SBOM. Metadata values are defined as JSON strings and
+can describe the authorship, organization, lifecycle, and system associated with the inventory.
+
+```bash
+modtrack \
+  --authors '[{"name":"HPC Operations Team","email":"hpc@example.org"}]' \
+  --manufacturer '{"name":"Example Research Computing Center"}' \
+  --lifecycles '[{"phase":"operations"}]' \
+  --output sbom.json
+```
+
+Metadata strings must conform to the corresponding CycloneDX data structures. ModTrack performs minimal validation of
+user-provided metadata, so users should prevalidate their inputs or validate the generated SBOM.
