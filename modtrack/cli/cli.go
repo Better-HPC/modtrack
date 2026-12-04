@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 
+	cdx "github.com/CycloneDX/cyclonedx-go"
 	"github.com/alecthomas/kong"
 )
 
@@ -67,6 +68,9 @@ type Options struct {
 	Licenses                string `name:"licenses" help:"JSON array of licenses covering the SBOM data (metadata.licenses)." placeholder:"JSON" group:"metadata"`
 	Properties              string `name:"properties" help:"JSON array of name-value pairs (metadata.properties)." placeholder:"JSON" group:"metadata"`
 	DistributionConstraints string `name:"distribution-constraints" help:"JSON object of SBOM distribution constraints (metadata.distributionConstraints)." placeholder:"JSON" group:"metadata"`
+
+	// CdxMetadata is the CycloneDX metadata decoded from user provided metadata options.
+	CdxMetadata *cdx.Metadata `kong:"-"`
 }
 
 // Validate checks parsed CLI options for invalid values or combinations.
@@ -83,28 +87,45 @@ func (o *Options) Validate() error {
 		return errors.New("the Lmod install directory is required; specify --lmod-dir or set $LMOD_DIR")
 	}
 
-	// Metadata options must contain valid JSON
-	for _, option := range []struct{ flag, value string }{
-		{"--lifecycles", o.Lifecycles},
-		{"--authors", o.Authors},
-		{"--component", o.Component},
-		{"--manufacturer", o.Manufacturer},
-		{"--supplier", o.Supplier},
-		{"--licenses", o.Licenses},
-		{"--properties", o.Properties},
-		{"--distribution-constraints", o.DistributionConstraints},
-	} {
+	return nil
+}
+
+// parseMetadata decodes the metadata options into a single CycloneDX metadata object.
+//
+// Metadata options are decoded into their matching cyclonedx-go structures, ensuring
+// values are well-formed JSON matching the CycloneDX library's data model. No further
+// validation is performed. Unknown keys, missing required fields, and in enumerated
+// values are not checked against the CycloneDX schema.
+func (o *Options) parseMetadata() (*cdx.Metadata, error) {
+	metadata := &cdx.Metadata{}
+
+	// Pair each option with its CLI flag and destination field in the metadata object
+	options := []struct {
+		flag   string
+		value  string
+		target any
+	}{
+		{"--lifecycles", o.Lifecycles, &metadata.Lifecycles},
+		{"--authors", o.Authors, &metadata.Authors},
+		{"--component", o.Component, &metadata.Component},
+		{"--manufacturer", o.Manufacturer, &metadata.Manufacturer},
+		{"--supplier", o.Supplier, &metadata.Supplier},
+		{"--licenses", o.Licenses, &metadata.Licenses},
+		{"--properties", o.Properties, &metadata.Properties},
+		{"--distribution-constraints", o.DistributionConstraints, &metadata.DistributionConstraints},
+	}
+
+	for _, option := range options {
 		if option.value == "" {
 			continue
 		}
 
-		var parsed any
-		if err := json.Unmarshal([]byte(option.value), &parsed); err != nil {
-			return fmt.Errorf("%s must be valid JSON: %w", option.flag, err)
+		if err := json.Unmarshal([]byte(option.value), option.target); err != nil {
+			return nil, fmt.Errorf("Could not parse metadata flag %s: %w", option.flag, err)
 		}
 	}
 
-	return nil
+	return metadata, nil
 }
 
 // CreateParser returns a Kong CLI parser pre-configured with the modtrack interface.
@@ -121,5 +142,14 @@ func CreateParser() *kong.Kong {
 // ParseArgs parses CLI arguments and returns the populated Options.
 func ParseArgs(parser *kong.Kong, args []string) (Options, error) {
 	_, err := parser.Parse(args)
-	return parser.Model.Target.Interface().(Options), err
+	options := parser.Model.Target.Interface().(Options)
+	if err != nil {
+		return Options{}, err
+	}
+
+	options.CdxMetadata, err = options.parseMetadata()
+	if err != nil {
+		return Options{}, err
+	}
+	return options, err
 }
