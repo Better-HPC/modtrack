@@ -6,16 +6,12 @@ import (
 	"maps"
 	"os"
 	"slices"
-	"time"
 
 	cdx "github.com/CycloneDX/cyclonedx-go"
 	"github.com/google/uuid"
 
 	"github.com/Better-HPC/modtrack/models"
 )
-
-// Property namespace for values that have no native CycloneDX field.
-const propertyPrefix = "modtrack:"
 
 // Build converts an inventory into a CycloneDX BOM.
 //
@@ -33,7 +29,7 @@ func Build(inventory *models.Inventory) *cdx.BOM {
 
 	bom := cdx.NewBOM()
 	bom.SerialNumber = "urn:uuid:" + uuid.NewString()
-	bom.Metadata = buildMetadata(inventory.Metadata)
+	bom.Metadata = inventory.Metadata
 	bom.Components = &components
 	bom.Dependencies = &dependencies
 
@@ -71,28 +67,6 @@ func encode(bom *cdx.BOM, writer io.Writer) error {
 	encoder := cdx.NewBOMEncoder(writer, cdx.BOMFileFormatJSON)
 	encoder.SetPretty(true)
 	return encoder.Encode(bom)
-}
-
-func buildMetadata(meta models.Metadata) *cdx.Metadata {
-	tools := make([]cdx.Component, 0, len(meta.Tools))
-	for _, tool := range meta.Tools {
-		tools = append(tools, cdx.Component{
-			Type:    cdx.ComponentTypeApplication,
-			Name:    tool.Name,
-			Version: tool.Version,
-		})
-	}
-
-	metadata := &cdx.Metadata{
-		Timestamp:  meta.Timestamp.UTC().Format(time.RFC3339),
-		Properties: buildProperties(meta.Properties, func(value string) string { return value }),
-	}
-
-	if len(tools) > 0 {
-		metadata.Tools = &cdx.ToolsChoice{Components: &tools}
-	}
-
-	return metadata
 }
 
 func buildComponent(component *models.Component) cdx.Component {
@@ -136,7 +110,7 @@ func buildProperties[V any](properties map[string]V, text func(V) string) *[]cdx
 	converted := make([]cdx.Property, 0, len(properties))
 	for _, key := range slices.Sorted(maps.Keys(properties)) {
 		converted = append(converted, cdx.Property{
-			Name:  propertyPrefix + key,
+			Name:  models.PropertyPrefix + key,
 			Value: text(properties[key]),
 		})
 	}

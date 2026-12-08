@@ -6,14 +6,19 @@ import (
 	"maps"
 	"slices"
 	"time"
+
+	cdx "github.com/CycloneDX/cyclonedx-go"
 )
+
+// PropertyPrefix is the property namespace for values that have no native CycloneDX field.
+const PropertyPrefix = "modtrack:"
 
 // Inventory is a set of software installations discovered on a system.
 //
 // Its fields mirror the sections of a CycloneDX BOM. Populate it with the
 // `Add` and `Set` builder methods, then check it with Validate.
 type Inventory struct {
-	Metadata Metadata
+	Metadata *cdx.Metadata
 
 	// Installed components keyed by Component.BOMRef
 	Components map[string]*Component
@@ -23,26 +28,66 @@ type Inventory struct {
 }
 
 // NewInventory returns an empty inventory timestamped with the current time.
-func NewInventory() *Inventory {
-	return &Inventory{Metadata: Metadata{Timestamp: time.Now().UTC()}}
+//
+// The inventory takes ownership of base, which holds user-supplied CycloneDX
+// metadata and may be nil. Builder methods edit it in place.
+func NewInventory(base *cdx.Metadata) *Inventory {
+	if base == nil {
+		base = &cdx.Metadata{}
+	}
+
+	base.Timestamp = time.Now().UTC().Format(time.RFC3339)
+
+	return &Inventory{Metadata: base}
 }
 
 // AddTool records a tool that contributed to the inventory.
+//
+// The tool is appended after any tools already present in the metadata.
 func (inventory *Inventory) AddTool(name, version string) {
-	inventory.Metadata.Tools = append(inventory.Metadata.Tools, Tool{Name: name, Version: version})
+	if inventory.Metadata.Tools == nil {
+		inventory.Metadata.Tools = &cdx.ToolsChoice{}
+	}
+
+	tools := inventory.Metadata.Tools
+
+	var components []cdx.Component
+	if tools.Components != nil {
+		components = *tools.Components
+	}
+
+	components = append(components, cdx.Component{
+		Type:    cdx.ComponentTypeApplication,
+		Name:    name,
+		Version: version,
+	})
+	tools.Components = &components
 }
 
 // SetMetadataProperty records an inventory-level property, ignoring empty values.
+//
+// The key is placed in the modtrack namespace. An existing property with the
+// same name is replaced, otherwise the property is appended.
 func (inventory *Inventory) SetMetadataProperty(key, value string) {
 	if value == "" {
 		return
 	}
 
-	if inventory.Metadata.Properties == nil {
-		inventory.Metadata.Properties = make(map[string]string)
+	name := PropertyPrefix + key
+
+	var properties []cdx.Property
+	if inventory.Metadata.Properties != nil {
+		properties = *inventory.Metadata.Properties
 	}
 
-	inventory.Metadata.Properties[key] = value
+	index := slices.IndexFunc(properties, func(property cdx.Property) bool { return property.Name == name })
+	if index >= 0 {
+		properties[index].Value = value
+	} else {
+		properties = append(properties, cdx.Property{Name: name, Value: value})
+	}
+
+	inventory.Metadata.Properties = &properties
 }
 
 // AddComponent adds component to the inventory, replacing any component with the same BOMRef.

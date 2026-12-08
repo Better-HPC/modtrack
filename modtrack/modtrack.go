@@ -66,9 +66,9 @@ func run(ctx context.Context, args cli.Options) (int, error) {
 	}
 	logging.DisplaySuccess("Using spider version: %s", spiderVersion)
 
-	// Initialize an empty inventory and record its provenance
+	// Initialize an new SBOM inventory
 	// TODO: Add a dedicated function for initializing the inventory
-	inventory := models.NewInventory()
+	inventory := models.NewInventory(args.CdxMetadata)
 	inventory.AddTool(cli.Name, cli.Version)
 	inventory.SetMetadataProperty("lmod-version", moduleVersion)
 	inventory.SetMetadataProperty("module-path", strings.Join(args.ModulePath, ":"))
