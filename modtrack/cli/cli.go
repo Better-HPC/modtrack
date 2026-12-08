@@ -29,17 +29,17 @@ var groups = []kong.Group{
 	{
 		Key:         "discovery",
 		Title:       "Discovery:",
-		Description: "Control where modtrack looks for installed software.",
+		Description: "Control how modtrack identifies installed software.",
 	},
 	{
 		Key:         "output",
 		Title:       "Output:",
-		Description: "Choose where the generated SBOM is written.",
+		Description: "Configure where the generated SBOM is written.",
 	},
 	{
 		Key:         "metadata",
 		Title:       "Metadata:",
-		Description: "Optionally add CycloneDX metadata to the SBOM. Each value is a JSON string.",
+		Description: "Optionally add custom CycloneDX metadata to the SBOM.",
 	},
 }
 
@@ -50,10 +50,10 @@ type Options struct {
 	Verbose bool             `help:"Display status messages using STDERR."`
 
 	// Discovery options
-	ModulePath []string `help:"Lmod module path(s) to scan." sep:":" env:"MODULEPATH" group:"discovery"`
-	LmodCmd    string   `name:"lmod-cmd" help:"Lmod executable (or command name) to use." env:"LMOD_CMD" placeholder:"CMD" group:"discovery"`
-	LmodDir    string   `name:"lmod-dir" help:"Lmod installation directory." type:"path" env:"LMOD_DIR" placeholder:"DIR" group:"discovery"`
 	Spack      bool     `help:"Enable Spack metadata discovery." group:"discovery"`
+	ModulePath []string `help:"Lmod module path(s) to scan." sep:":" env:"MODULEPATH" group:"discovery"`
+	LmodCmd    string   `name:"lmod-cmd" help:"Lmod executable to use." env:"LMOD_CMD" placeholder:"CMD" group:"discovery"`
+	LmodDir    string   `name:"lmod-dir" help:"Lmod installation directory." type:"path" env:"LMOD_DIR" placeholder:"DIR" group:"discovery"`
 
 	// SBOM output options
 	Stdout bool   `help:"Write the SBOM to stdout." group:"output"`
@@ -63,11 +63,10 @@ type Options struct {
 	Lifecycles              string `name:"lifecycles" help:"JSON array of lifecycle phases (metadata.lifecycles)." placeholder:"JSON" group:"metadata"`
 	Authors                 string `name:"authors" help:"JSON array of SBOM authors (metadata.authors)." placeholder:"JSON" group:"metadata"`
 	Component               string `name:"component" help:"JSON object describing the system or inventory (metadata.component)." placeholder:"JSON" group:"metadata"`
-	Manufacturer            string `name:"manufacturer" help:"JSON object describing the organization generating the SBOM (metadata.manufacturer)." placeholder:"JSON" group:"metadata"`
 	Supplier                string `name:"supplier" help:"JSON object describing the organization supplying the described system (metadata.supplier)." placeholder:"JSON" group:"metadata"`
-	Licenses                string `name:"licenses" help:"JSON array of licenses covering the SBOM data (metadata.licenses)." placeholder:"JSON" group:"metadata"`
+	Licenses                string `name:"licenses" help:"JSON array of license information for the BOM document (metadata.licenses)." placeholder:"JSON" group:"metadata"`
 	Properties              string `name:"properties" help:"JSON array of name-value pairs (metadata.properties)." placeholder:"JSON" group:"metadata"`
-	DistributionConstraints string `name:"distribution-constraints" help:"JSON object of SBOM distribution constraints (metadata.distributionConstraints)." placeholder:"JSON" group:"metadata"`
+	DistributionConstraints string `name:"distribution-constraints" help:"JSON object of SBOM governance constraints (metadata.distributionConstraints)." placeholder:"JSON" group:"metadata"`
 
 	// CdxMetadata is the CycloneDX metadata decoded from user provided metadata options.
 	CdxMetadata *cdx.Metadata `kong:"-"`
@@ -108,7 +107,6 @@ func (o *Options) parseMetadata() (*cdx.Metadata, error) {
 		{"--lifecycles", o.Lifecycles, &metadata.Lifecycles},
 		{"--authors", o.Authors, &metadata.Authors},
 		{"--component", o.Component, &metadata.Component},
-		{"--manufacturer", o.Manufacturer, &metadata.Manufacturer},
 		{"--supplier", o.Supplier, &metadata.Supplier},
 		{"--licenses", o.Licenses, &metadata.Licenses},
 		{"--properties", o.Properties, &metadata.Properties},
