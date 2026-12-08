@@ -7,8 +7,10 @@ import (
 	"fmt"
 	"strings"
 
+	cdx "github.com/CycloneDX/cyclonedx-go"
+
 	"github.com/Better-HPC/modtrack/command"
-	"github.com/Better-HPC/modtrack/models"
+	"github.com/Better-HPC/modtrack/sbom"
 )
 
 // Retrieval and parsing of `spider` module data into inventory components.
@@ -18,7 +20,7 @@ import (
 // To support a new Lmod version, add a parser and register it in spiderParsers.
 
 // spiderParser populates an Inventory from the `spider` command's JSON output.
-type spiderParser func(inventory *models.Inventory, data map[string]any) error
+type spiderParser func(inventory *sbom.Inventory, data map[string]any) error
 
 // spiderParsers maps Lmod major versions to the parser for their JSON output.
 var spiderParsers = map[string]spiderParser{
@@ -50,7 +52,7 @@ func FetchSpiderData(ctx context.Context, spiderExec string, modulePath []string
 //
 // The underlying parser is identified using the major component of moduleVersion,
 // the Lmod version reported by `module`. An error is returned for unsupported versions.
-func ParseInventory(inventory *models.Inventory, data map[string]any, moduleVersion string) error {
+func ParseInventory(inventory *sbom.Inventory, data map[string]any, moduleVersion string) error {
 	major, _, _ := strings.Cut(moduleVersion, ".")
 
 	parse, ok := spiderParsers[major]
@@ -64,7 +66,7 @@ func ParseInventory(inventory *models.Inventory, data map[string]any, moduleVers
 // parseSpiderV7 defines parsing logic for `spider` JSON output from Lmod version 7 and above.
 //
 // Parsed module data is used to populate the passed inventory object.
-func parseSpiderV7(inventory *models.Inventory, data map[string]any) error {
+func parseSpiderV7(inventory *sbom.Inventory, data map[string]any) error {
 	for name, packageData := range data {
 		modulefiles, ok := packageData.(map[string]any)
 		if !ok {
@@ -77,32 +79,21 @@ func parseSpiderV7(inventory *models.Inventory, data map[string]any) error {
 				return fmt.Errorf("unexpected JSON data for modulefile: %s", path)
 			}
 
-			component := &models.Component{
-				BOMRef:      path,
-				Type:        models.AsSourcedValue(models.SourceLmod, models.TypeApplication),
-				Name:        models.AsSourcedValue(models.SourceLmod, name),
-				Version:     sourcedString(entry, "Version"),
-				Description: sourcedString(entry, "Description"),
-			}
-
-			component.SetProperty("Module", models.AsSourcedValue(models.SourceLmod, path))
-
-			inventory.AddComponent(component)
+			inventory.SetType(path, sbom.SourceLmod, cdx.ComponentTypeApplication)
+			inventory.SetName(path, sbom.SourceLmod, name)
+			inventory.SetVersion(path, sbom.SourceLmod, stringField(entry, "Version"))
+			inventory.SetDescription(path, sbom.SourceLmod, stringField(entry, "Description"))
+			inventory.SetProperty(path, "Module", path)
 		}
 	}
 
 	return nil
 }
 
-// sourcedString is a helper function used to return entry[key] as a SourcedValue type.
+// stringField returns entry[key] as a string.
 //
-// Returns the given value as a SourcedValue, or an unset value when the
-// key is missing, empty, or not a string.
-func sourcedString(entry map[string]any, key string) models.SourcedValue[string] {
+// Returns an empty string when the key is missing or not a string.
+func stringField(entry map[string]any, key string) string {
 	value, _ := entry[key].(string)
-	if value == "" {
-		return models.SourcedValue[string]{}
-	}
-
-	return models.AsSourcedValue(models.SourceLmod, value)
+	return value
 }

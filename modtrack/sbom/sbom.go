@@ -3,35 +3,24 @@ package sbom
 import (
 	"fmt"
 	"io"
-	"maps"
 	"os"
-	"slices"
 
 	cdx "github.com/CycloneDX/cyclonedx-go"
 	"github.com/google/uuid"
-
-	"github.com/Better-HPC/modtrack/models"
 )
 
 // Build converts an inventory into a CycloneDX BOM.
 //
 // The inventory is assumed to be valid. Callers should check it with
-// `Inventory.Validate` first, otherwise the SBOM may contain dangling
-// dependency references or unsupported component types.
-func Build(inventory *models.Inventory) *cdx.BOM {
-	sorted := inventory.SortedComponents()
-	components := make([]cdx.Component, 0, len(sorted))
-	dependencies := make([]cdx.Dependency, 0, len(sorted))
-	for _, component := range sorted {
-		components = append(components, buildComponent(component))
-		dependencies = append(dependencies, buildDependency(inventory, component.BOMRef))
-	}
+// `Inventory.Validate` first, otherwise the SBOM may contain unsupported
+// component types.
+func Build(inventory *Inventory) *cdx.BOM {
+	components := inventory.SortedComponents()
 
 	bom := cdx.NewBOM()
 	bom.SerialNumber = "urn:uuid:" + uuid.NewString()
-	bom.Metadata = inventory.Metadata
+	bom.Metadata = inventory.Metadata()
 	bom.Components = &components
-	bom.Dependencies = &dependencies
 
 	return bom
 }
@@ -67,68 +56,4 @@ func encode(bom *cdx.BOM, writer io.Writer) error {
 	encoder := cdx.NewBOMEncoder(writer, cdx.BOMFileFormatJSON)
 	encoder.SetPretty(true)
 	return encoder.Encode(bom)
-}
-
-func buildComponent(component *models.Component) cdx.Component {
-	return cdx.Component{
-		BOMRef:      component.BOMRef,
-		Type:        cdx.ComponentType(component.Type.Value),
-		Name:        component.Name.Value,
-		Version:     component.Version.Value,
-		Description: component.Description.Value,
-		CPE:         component.CPE.Value,
-		PackageURL:  component.PURL.Value,
-		Licenses:    buildLicenses(component.Licenses.Value),
-		Properties:  buildProperties(component.Properties, func(value models.SourcedValue[string]) string { return value.Value }),
-	}
-}
-
-// buildLicenses emits each license as a free-text name, skipping empty values.
-// Returns nil when there is nothing to emit.
-func buildLicenses(licenses []string) *cdx.Licenses {
-	choices := make(cdx.Licenses, 0, len(licenses))
-	for _, name := range licenses {
-		if name != "" {
-			choices = append(choices, cdx.LicenseChoice{License: &cdx.License{Name: name}})
-		}
-	}
-
-	if len(choices) == 0 {
-		return nil
-	}
-
-	return &choices
-}
-
-// buildProperties emits properties ordered by key, using text to extract each
-// value. Returns nil when there are none.
-func buildProperties[V any](properties map[string]V, text func(V) string) *[]cdx.Property {
-	if len(properties) == 0 {
-		return nil
-	}
-
-	converted := make([]cdx.Property, 0, len(properties))
-	for _, key := range slices.Sorted(maps.Keys(properties)) {
-		converted = append(converted, cdx.Property{
-			Name:  models.PropertyPrefix + key,
-			Value: text(properties[key]),
-		})
-	}
-
-	return &converted
-}
-
-// buildDependency returns the dependency graph entry for the component `ref`.
-//
-// Every component gets an entry, even without recorded dependencies, so consumers can
-// distinguish "no dependencies" from "dependencies unknown".
-func buildDependency(inventory *models.Inventory, ref string) cdx.Dependency {
-	dependency := cdx.Dependency{Ref: ref}
-
-	if recorded, ok := inventory.Dependencies[ref]; ok && len(recorded.DependsOn) > 0 {
-		refs := slices.Sorted(slices.Values(recorded.DependsOn))
-		dependency.Dependencies = &refs
-	}
-
-	return dependency
 }

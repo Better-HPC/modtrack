@@ -11,7 +11,6 @@ import (
 	"github.com/Better-HPC/modtrack/cli"
 	"github.com/Better-HPC/modtrack/lmod"
 	"github.com/Better-HPC/modtrack/logging"
-	"github.com/Better-HPC/modtrack/models"
 	"github.com/Better-HPC/modtrack/sbom"
 )
 
@@ -66,9 +65,9 @@ func run(ctx context.Context, args cli.Options) (int, error) {
 	}
 	logging.DisplaySuccess("Using spider version: %s", spiderVersion)
 
-	// Initialize an new SBOM inventory
+	// Initialize a new SBOM inventory
 	// TODO: Add a dedicated function for initializing the inventory
-	inventory := models.NewInventory(args.CdxMetadata)
+	inventory := sbom.NewInventory(args.CdxMetadata)
 	inventory.AddTool(cli.Name, cli.Version)
 	inventory.SetMetadataProperty("lmod-version", moduleVersion)
 	inventory.SetMetadataProperty("module-path", strings.Join(args.ModulePath, ":"))
@@ -84,7 +83,7 @@ func run(ctx context.Context, args cli.Options) (int, error) {
 	if err := lmod.ParseInventory(inventory, spiderData, moduleVersion); err != nil {
 		return 1, err
 	}
-	logging.DisplaySuccess("Parsed %d modulefiles", len(inventory.Components))
+	logging.DisplaySuccess("Parsed %d modulefiles", inventory.ComponentCount())
 
 	if args.Spack {
 		// TODO: Fetch Spack metadata
@@ -107,7 +106,7 @@ func run(ctx context.Context, args cli.Options) (int, error) {
 	if err := sbom.Write(bom, args.Stdout, args.Output); err != nil {
 		return 1, err
 	}
-	logging.DisplaySuccess("Wrote SBOM with %d components", len(inventory.Components))
+	logging.DisplaySuccess("Wrote SBOM with %d components", inventory.ComponentCount())
 
 	return 0, nil
 }
