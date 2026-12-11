@@ -26,16 +26,11 @@ jobs:
           go test -race -covermode=atomic -coverprofile=coverage.out ./...
           go tool cover -func=coverage.out
 
-      # Codacy matches coverage to repository files by path, but Go records
-      # module import paths, so rewrite them to be relative to the repo root
-      - name: Map coverage paths to repository files
-        run: sed -i 's|^github.com/Better-HPC/modtrack/|modtrack/|' coverage.out
-
       - name: Report partial coverage results
         if: github.event_name != 'release'
         shell: bash
         working-directory: .
-        run: bash <(curl -Ls https://coverage.codacy.com/get.sh) report --partial -l Go -r modtrack/coverage.out
+        run: bash <(curl -Ls https://coverage.codacy.com/get.sh) report --partial -l Go --force-coverage-parser go -r modtrack/coverage.lcov
         env:
           CODACY_PROJECT_TOKEN: ${{ secrets.CODACY_PROJECT_TOKEN }}
 
