@@ -18,8 +18,22 @@ func TestRun(t *testing.T) {
 		stdout, stderr, err := Run(ctx, "sh", "-c", "echo out; echo err >&2")
 
 		require.NoError(t, err)
-		assert.Equal(t, "out\n", string(stdout))
-		assert.Equal(t, "err\n", string(stderr))
+		assert.Equal(t, "out", string(stdout))
+		assert.Equal(t, "err", string(stderr))
+	})
+
+	t.Run("trims whitespace from stdout", func(t *testing.T) {
+		stdout, _, err := Run(ctx, "sh", "-c", `printf '\n  out  \n\n'`)
+
+		require.NoError(t, err)
+		assert.Equal(t, "out", string(stdout))
+	})
+
+	t.Run("trims whitespace from stderr", func(t *testing.T) {
+		_, stderr, err := Run(ctx, "sh", "-c", `printf '\n  err  \n\n' >&2`)
+
+		require.NoError(t, err)
+		assert.Equal(t, "err", string(stderr))
 	})
 
 	t.Run("returns stdout and stderr on non-zero exit code", func(t *testing.T) {
@@ -27,8 +41,8 @@ func TestRun(t *testing.T) {
 
 		// Output must still be returned when the command fails
 		require.Error(t, err)
-		assert.Equal(t, "out\n", string(stdout))
-		assert.Equal(t, "err\n", string(stderr))
+		assert.Equal(t, "out", string(stdout))
+		assert.Equal(t, "err", string(stderr))
 
 		// Callers should be able to inspect the exit code through the wrapped error
 		var exitErr *exec.ExitError
@@ -41,19 +55,7 @@ func TestRun(t *testing.T) {
 		stdout, _, err := Run(ctx, "echo", "$HOME", "*", "a b")
 
 		require.NoError(t, err)
-		assert.Equal(t, "$HOME * a b\n", string(stdout))
-	})
-
-	t.Run("trims whitespace from error messages", func(t *testing.T) {
-		// The surrounding spaces are deliberate, to check that Run trims them
-		_, _, err := Run(ctx, "sh", "-c", "echo '  something broke  ' >&2; exit 1")
-
-		assert.ErrorContains(t, err, "`sh -c echo '  something broke  ' >&2; exit 1`")
-		assert.ErrorContains(t, err, "failed")
-		assert.ErrorContains(t, err, ": something broke")
-
-		// Trailing padding would remain after "broke" if stderr was not trimmed
-		assert.NotContains(t, err.Error(), "broke  ", "stderr text was not trimmed")
+		assert.Equal(t, "$HOME * a b", string(stdout))
 	})
 
 	t.Run("reports command name in errors", func(t *testing.T) {
