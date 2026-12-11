@@ -27,7 +27,9 @@ func clearEnv(t *testing.T) {
 
 	for _, key := range []string{"LMOD_CMD", "LMOD_DIR", "MODULEPATH"} {
 		t.Setenv(key, "")
-		os.Unsetenv(key)
+		if err := os.Unsetenv(key); err != nil {
+			panic(err)
+		}
 	}
 }
 

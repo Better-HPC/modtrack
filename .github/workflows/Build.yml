@@ -1,0 +1,56 @@
+name: 🤖 Build
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: 'Set the version number of the compiled application.'
+        default: '0.0.0'
+        required: false
+        type: string
+
+jobs:
+  build-go:
+    name: Go Binary (${{ matrix.goos }}/${{ matrix.goarch }})
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { goos: linux, goarch: amd64 }
+          - { goos: linux, goarch: arm64 }
+          - { goos: darwin, goarch: amd64 }
+          - { goos: darwin, goarch: arm64 }
+          - { goos: windows, goarch: amd64 }
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v7
+
+      - name: Setup Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+
+      - name: Build binary
+        env:
+          CGO_ENABLED: 0
+          GOOS: ${{ matrix.goos }}
+          GOARCH: ${{ matrix.goarch }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          ext=""
+          if [[ "$GOOS" == "windows" ]]; then ext=".exe"; fi
+
+          go build \
+            -trimpath \
+            -ldflags "-s -w -X main.version=${VERSION}" \
+            -o "dist/modtrack-${GOOS}-${GOARCH}${ext}" \
+            ./cmd/modtrack
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: modtrack-${{ matrix.goos }}-${{ matrix.goarch }}
+          path: dist
