@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Set up Go
-        uses: actions/setup-go@v6
+        uses: actions/setup-go@v7
         with:
           go-version-file: modtrack/go.mod
           cache-dependency-path: modtrack/go.sum
@@ -26,10 +26,16 @@ jobs:
           go test -race -covermode=atomic -coverprofile=coverage.out ./...
           go tool cover -func=coverage.out
 
+      # Codacy matches coverage to repository files by path, but Go records
+      # module import paths, so rewrite them to be relative to the repo root
+      - name: Map coverage paths to repository files
+        run: sed -i 's|^github.com/Better-HPC/modtrack/|modtrack/|' coverage.out
+
       - name: Report partial coverage results
         if: github.event_name != 'release'
         shell: bash
-        run: bash <(curl -Ls https://coverage.codacy.com/get.sh) report --partial -l Go -r coverage.out
+        working-directory: .
+        run: bash <(curl -Ls https://coverage.codacy.com/get.sh) report --partial -l Go -r modtrack/coverage.out
         env:
           CODACY_PROJECT_TOKEN: ${{ secrets.CODACY_PROJECT_TOKEN }}
 
