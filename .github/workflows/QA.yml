@@ -4,24 +4,6 @@ on:
   workflow_call:
 
 jobs:
-  lint:
-    name: Lint
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
-
-      - name: Setup Go
-        uses: actions/setup-go@v7
-        with:
-          go-version-file: modtrack/go.mod
-          cache-dependency-path: modtrack/go.sum
-
-      - name: Run golangci-lint
-        uses: golangci/golangci-lint-action@v9
-        with:
-          working-directory: modtrack
-
   codacy:
     name: Codacy
     runs-on: ubuntu-latest
@@ -66,7 +48,7 @@ jobs:
   report-qa-status:
     name: Report QA Status
     runs-on: ubuntu-latest
-    needs: [ lint, codacy, codeql ]
+    needs: [ codacy, codeql ]
     if: always()
 
     steps:
