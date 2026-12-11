@@ -26,13 +26,14 @@ jobs:
           go test -race -covermode=atomic -coverprofile=coverage.out ./...
           go tool cover -func=coverage.out
 
-      - name: Report partial coverage results
+      - name: Report coverage to Codacy
         if: github.event_name != 'release'
-        shell: bash
-        working-directory: .
-        run: bash <(curl -Ls https://coverage.codacy.com/get.sh) report --partial -l Go --force-coverage-parser go -r modtrack/coverage.lcov
-        env:
-          CODACY_PROJECT_TOKEN: ${{ secrets.CODACY_PROJECT_TOKEN }}
+        uses: codacy/codacy-coverage-reporter-action@v1
+        with:
+          project-token: ${{ secrets.CODACY_PROJECT_TOKEN }}
+          coverage-reports: modtrack/coverage.out
+          language: Go
+          force-coverage-parser: go
 
   report-test-status:
     name: Report Test Status
@@ -41,13 +42,6 @@ jobs:
     if: always()
 
     steps:
-      - name: Finish reporting coverage
-        if: github.event_name != 'release'
-        shell: bash
-        run: bash <(curl -Ls https://coverage.codacy.com/get.sh) final
-        env:
-          CODACY_PROJECT_TOKEN: ${{ secrets.CODACY_PROJECT_TOKEN }}
-
       - name: Check test status
         if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'skipped') || contains(needs.*.result, 'cancelled') }}
         run: exit 1
