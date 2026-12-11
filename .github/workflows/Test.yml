@@ -2,11 +2,6 @@ name: 🤖 Test
 
 on:
   workflow_call:
-    inputs:
-      go-versions:
-        description: JSON list of Go versions to test against.
-        type: string
-        default: '["oldstable", "stable"]'
 
 jobs:
   unit-tests:
@@ -16,19 +11,14 @@ jobs:
       run:
         working-directory: modtrack
 
-    strategy:
-      fail-fast: false
-      matrix:
-        go-version: ${{ fromJson(inputs.go-versions) }}
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      - name: Set up Go ${{ matrix.go-version }}
-        uses: actions/setup-go@v7
+      - name: Set up Go
+        uses: actions/setup-go@v6
         with:
-          go-version: ${{ matrix.go-version }}
+          go-version-file: modtrack/go.mod
           cache-dependency-path: modtrack/go.sum
 
       - name: Run tests with coverage
