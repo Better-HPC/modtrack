@@ -1,6 +1,6 @@
 module github.com/Better-HPC/modtrack
 
-go 1.26.5
+go 1.27.5
 
 require (
 	github.com/CycloneDX/cyclonedx-go v0.12.0
