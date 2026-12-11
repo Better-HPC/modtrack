@@ -12,6 +12,9 @@ jobs:
   unit-tests:
     name: Unit Tests
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: modtrack
 
     strategy:
       fail-fast: false
@@ -26,6 +29,7 @@ jobs:
         uses: actions/setup-go@v6
         with:
           go-version: ${{ matrix.go-version }}
+          cache-dependency-path: modtrack/go.sum
 
       - name: Run tests with coverage
         run: |

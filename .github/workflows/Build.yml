@@ -13,6 +13,9 @@ jobs:
   build-go:
     name: Go Binary (${{ matrix.goos }}/${{ matrix.goarch }})
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: modtrack
 
     strategy:
       fail-fast: false
@@ -31,8 +34,10 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@v6
         with:
-          go-version-file: go.mod
+          go-version-file: modtrack/go.mod
+          cache-dependency-path: modtrack/go.sum
 
+      # Static binaries cross-compile cleanly and run on any host
       - name: Build binary
         env:
           CGO_ENABLED: 0
@@ -53,4 +58,4 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: modtrack-${{ matrix.goos }}-${{ matrix.goarch }}
-          path: dist
+          path: modtrack/dist
