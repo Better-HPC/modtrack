@@ -15,80 +15,55 @@ import (
 )
 
 func main() {
-	// Parse CLI options
+	// Configure signal interception so the application terminates on SIGINT/SIGTERM
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer cleanup(stop)
+
+	// Parse CLI options and force exit the application on invalid CLI args
 	parser := cli.CreateParser()
 	args, err := cli.ParseArgs(parser, os.Args[1:])
 	parser.FatalIfErrorf(err)
 
-	// Configure signal handling and logging
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	// Configure logging for CLI success/failure messages
 	logging.Setup(args.Verbose)
 
-	// Execute the application
-	code, err := run(ctx, args)
-	if err != nil {
-		logging.DisplayFailure(err)
-	}
+	// Initialize a new SBOM inventory
+	inventory := sbom.NewInventory(args.CdxMetadata)
+	inventory.AddTool(cli.Name, cli.Version)
 
-	// Release signal handlers and propagate the application exit code
-	stop()
-	os.Exit(code)
-}
-
-// run executes modtrack with the given CLI arguments and returns the process exit status.
-func run(ctx context.Context, args cli.Options) (int, error) {
 	// Locate the `module` executable
-	moduleExec, err := lmod.FindModule(args.LmodCmd)
-	if err != nil {
-		return 1, err
-	}
+	moduleExec := must(lmod.FindModule(args.LmodCmd))
 	logging.DisplaySuccess("Found module executable: %s", moduleExec)
 
-	// Fetch the `module` version
-	moduleVersion, err := lmod.FetchModuleVersion(ctx, moduleExec)
-	if err != nil {
-		return 1, err
-	}
+	// Fetch the `module` executable version
+	moduleVersion := must(lmod.FetchModuleVersion(ctx, moduleExec))
+	inventory.SetMetadataProperty("lmod-version", moduleVersion)
 	logging.DisplaySuccess("Using module version: %s", moduleVersion)
 
 	// Locate the `spider` executable
-	spiderExec, err := lmod.FindSpider(args.LmodDir)
-	if err != nil {
-		return 1, err
-	}
+	spiderExec := must(lmod.FindSpider(args.LmodDir))
 	logging.DisplaySuccess("Found spider executable: %s", spiderExec)
 
-	// Fetch the `spider` version
-	spiderVersion, err := lmod.FetchSpiderVersion(ctx, spiderExec)
-	if err != nil {
-		return 1, err
-	}
+	// Fetch the `spider` executable version
+	spiderVersion := must(lmod.FetchSpiderVersion(ctx, spiderExec))
+	inventory.SetMetadataProperty("spider-version", moduleVersion)
 	logging.DisplaySuccess("Using spider version: %s", spiderVersion)
 
-	// Initialize a new SBOM inventory
-	// TODO: Add a dedicated function for initializing the inventory
-	inventory := sbom.NewInventory(args.CdxMetadata)
-	inventory.AddTool(cli.Name, cli.Version)
-	inventory.SetMetadataProperty("lmod-version", moduleVersion)
-	inventory.SetMetadataProperty("module-path", strings.Join(args.ModulePath, ":"))
-
-	// Fetch package data with `spider`
-	spiderData, err := lmod.FetchSpiderData(ctx, spiderExec, args.ModulePath)
-	if err != nil {
-		return 1, err
-	}
+	// Fetch LMOD package data from `spider`
+	spiderData := must(lmod.FetchSpiderData(ctx, spiderExec, args.ModulePath))
 	logging.DisplaySuccess("Found %d unique module names", len(spiderData))
 
-	// Populate the inventory with the `spider` data
-	if err := lmod.ParseInventory(inventory, spiderData, moduleVersion); err != nil {
-		return 1, err
-	}
+	// Populate the inventory with the spider data
+	check(lmod.ParseInventory(inventory, spiderData, moduleVersion))
+	inventory.SetMetadataProperty("module-path", strings.Join(args.ModulePath, ":"))
 	logging.DisplaySuccess("Parsed %d modulefiles", inventory.ComponentCount())
 
 	if args.Spack {
+		// TODO: Locate Spack executable
+		// TODO: Fetch Spack executable version
 		// TODO: Fetch Spack metadata
 		// TODO: Update Lmod inventory with Spack metadata
-		return 1, errors.New("Spack is not yet supported")
+		check(errors.New("Spack is not yet supported"))
 	}
 
 	// Resolve CPEs for each package, in order of precedence
@@ -96,17 +71,11 @@ func run(ctx context.Context, args cli.Options) (int, error) {
 	// TODO: Mark packages without a CPE as unresolved
 
 	// Validate the inventory
-	if err := inventory.Validate(); err != nil {
-		return 1, err
-	}
+	check(inventory.Validate())
 	logging.DisplaySuccess("Validated inventory")
 
 	// Generate the CycloneDX SBOM and write to disk or STDOUT
 	bom := sbom.Build(inventory)
-	if err := sbom.Write(bom, args.Stdout, args.Output); err != nil {
-		return 1, err
-	}
+	check(sbom.Write(bom, args.Stdout, args.Output))
 	logging.DisplaySuccess("Wrote SBOM with %d components", inventory.ComponentCount())
-
-	return 0, nil
 }
