@@ -38,6 +38,7 @@ func main() {
 	// Fetch the `module` executable version
 	moduleVersion := must(lmod.FetchModuleVersion(ctx, moduleExec))
 	inventory.SetMetadataProperty("lmod-version", moduleVersion)
+	inventory.AddTool("lmod", moduleVersion)
 	logging.DisplaySuccess("Using module version: %s", moduleVersion)
 
 	// Locate the `spider` executable
@@ -46,7 +47,7 @@ func main() {
 
 	// Fetch the `spider` executable version
 	spiderVersion := must(lmod.FetchSpiderVersion(ctx, spiderExec))
-	inventory.SetMetadataProperty("spider-version", moduleVersion)
+	inventory.AddTool("spider", spiderVersion)
 	logging.DisplaySuccess("Using spider version: %s", spiderVersion)
 
 	// Fetch LMOD package data from `spider`
