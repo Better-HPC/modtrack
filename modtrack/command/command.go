@@ -1,8 +1,8 @@
 // Package command provides external command execution and output capture.
 //
-// Commands are run directly without going through a shell, so arguments are
-// passed no expansion or quoting. Output is captured and returned to the caller
-// along a descriptive error when a command fails.
+// Commands are executed without shell expansion or quoting. Output is
+// captured and returned to the caller along a descriptive error when a
+// command fails.
 package command
 
 import (
