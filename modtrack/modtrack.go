@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"errors"
 	"os"
 	"os/signal"
 	"strings"
@@ -60,11 +59,11 @@ func main() {
 	logging.DisplaySuccess("Parsed %d modulefiles", inventory.ComponentCount())
 
 	if args.Spack {
-		// TODO: Locate Spack executable
-		// TODO: Fetch Spack executable version
-		// TODO: Fetch Spack metadata
-		// TODO: Update Lmod inventory with Spack metadata
-		check(errors.New("Spack is not yet supported"))
+		// TODO: spackExec := must(spack.FindSpack(args.SpackCmd))
+		// TODO: spackVersion := must(spack.FetchSpackVersion(ctx, spackExec))
+		// TODO: spackData := must(spack.FetchSpackData(ctx, spackExec, args.ModulePath))
+		// TODO: check(spack.ParseInventory(inventory, spackData, spackVersion))
+		// TODO: inventory.AddTool("spack", spackVersion)
 	}
 
 	// Resolve CPEs for each package, in order of precedence
