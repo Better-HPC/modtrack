@@ -10,11 +10,11 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// Unit tests for the `Run` function.
+// TestRun tests the Run function.
 func TestRun(t *testing.T) {
 	ctx := context.Background()
 
-	t.Run("returns stdout and stderr on success", func(t *testing.T) {
+	t.Run("Verify stdout and stderr are returned on success", func(t *testing.T) {
 		stdout, stderr, err := Run(ctx, "sh", "-c", "echo out; echo err >&2")
 
 		require.NoError(t, err)
@@ -22,21 +22,21 @@ func TestRun(t *testing.T) {
 		assert.Equal(t, "err", string(stderr))
 	})
 
-	t.Run("trims whitespace from stdout", func(t *testing.T) {
+	t.Run("Verify whitespace is trimmed from stdout", func(t *testing.T) {
 		stdout, _, err := Run(ctx, "sh", "-c", `printf '\n  out  \n\n'`)
 
 		require.NoError(t, err)
 		assert.Equal(t, "out", string(stdout))
 	})
 
-	t.Run("trims whitespace from stderr", func(t *testing.T) {
+	t.Run("Verify whitespace is trimmed from stderr", func(t *testing.T) {
 		_, stderr, err := Run(ctx, "sh", "-c", `printf '\n  err  \n\n' >&2`)
 
 		require.NoError(t, err)
 		assert.Equal(t, "err", string(stderr))
 	})
 
-	t.Run("returns stdout and stderr on non-zero exit code", func(t *testing.T) {
+	t.Run("Verify stdout and stderr are returned on a non-zero exit code", func(t *testing.T) {
 		stdout, stderr, err := Run(ctx, "sh", "-c", "echo out; echo err >&2; exit 3")
 
 		// Output must still be returned when the command fails
@@ -50,7 +50,7 @@ func TestRun(t *testing.T) {
 		assert.Equal(t, 3, exitErr.ExitCode())
 	})
 
-	t.Run("passes arguments without shell expansion", func(t *testing.T) {
+	t.Run("Verify arguments are passed without shell expansion", func(t *testing.T) {
 		// A shell would expand `$HOME` and `*`, so seeing them verbatim proves none was used
 		stdout, _, err := Run(ctx, "echo", "$HOME", "*", "a b")
 
@@ -58,7 +58,7 @@ func TestRun(t *testing.T) {
 		assert.Equal(t, "$HOME * a b", string(stdout))
 	})
 
-	t.Run("reports command name in errors", func(t *testing.T) {
+	t.Run("Verify errors report the command base name", func(t *testing.T) {
 		// Resolve the absolute path so the command is invoked by full path rather than by name
 		path, err := exec.LookPath("sh")
 		require.NoError(t, err)
@@ -70,7 +70,7 @@ func TestRun(t *testing.T) {
 		assert.NotContains(t, err.Error(), path)
 	})
 
-	t.Run("returns an error when the command cannot be found", func(t *testing.T) {
+	t.Run("Verify an error is returned when the command cannot be found", func(t *testing.T) {
 		stdout, stderr, err := Run(ctx, "/nonexistent/modtrack-test-command")
 
 		// Only the base name is reported, and nothing runs so there is no output
@@ -79,7 +79,7 @@ func TestRun(t *testing.T) {
 		assert.Empty(t, stderr)
 	})
 
-	t.Run("wraps context errors on context expiration", func(t *testing.T) {
+	t.Run("Verify context errors are wrapped on context expiration", func(t *testing.T) {
 		// The timeout is much shorter than the command's runtime, so it must fire mid-run
 		ctx, cancel := context.WithTimeout(ctx, 100*time.Millisecond)
 		defer cancel()
