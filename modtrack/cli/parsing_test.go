@@ -28,7 +28,7 @@ func clearEnv(t *testing.T) {
 	for _, key := range []string{"LMOD_CMD", "LMOD_DIR", "MODULEPATH"} {
 		t.Setenv(key, "")
 		if err := os.Unsetenv(key); err != nil {
-			panic(err)
+			t.Fatalf("could not unset %s: %v", key, err)
 		}
 	}
 }
@@ -48,13 +48,13 @@ func TestOptionsValidate(t *testing.T) {
 		{"rejects a missing Lmod directory", Options{Stdout: true, LmodCmd: "module"}, "--lmod-dir"},
 	}
 
-	for _, testcase := range tests {
-		t.Run(testcase.name, func(t *testing.T) {
-			err := testcase.options.Validate()
-			if testcase.wantErr == "" {
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := tt.options.Validate()
+			if tt.wantErr == "" {
 				assert.NoError(t, err)
 			} else {
-				assert.ErrorContains(t, err, testcase.wantErr)
+				assert.ErrorContains(t, err, tt.wantErr)
 			}
 		})
 	}
@@ -133,9 +133,10 @@ func TestParseArgs(t *testing.T) {
 	})
 
 	t.Run("validates parsed arguments", func(t *testing.T) {
+		// Calling with no arguments fails validation since no output destination is given
 		_, err := ParseArgs(CreateParser(), []string{})
 
-		assert.Error(t, err)
+		assert.ErrorContains(t, err, "--stdout")
 	})
 
 	t.Run("decodes valid JSON metadata", func(t *testing.T) {
