@@ -1,3 +1,12 @@
+// CycloneDX SBOM generation for HPC software environments managed by Lmod.
+//
+// This application leverages a functional architecture designed to minimize
+// the use of high level abstractions. Each step of the application (fetching
+// package data, building the SBOM, etc.) is exposed as a standalone function
+// with no knowledge of the wider pipeline. The main function chains these
+// steps together in order, relying on must / check helper utilities to verify
+// successful execution. Since the pipeline is both rigid and linear, this
+// allows main to serve as a flat, readable outline for the application.
 package main
 
 import (
@@ -34,6 +43,7 @@ func cleanup(stop context.CancelFunc) {
 	os.Exit(code)
 }
 
+// main is the application entrypoint and defines the execution order for each processing step.
 func main() {
 	// Configure signal interception so the application terminates on SIGINT/SIGTERM
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
