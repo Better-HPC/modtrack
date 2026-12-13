@@ -152,8 +152,8 @@ func TestReportFailureFormatting(t *testing.T) {
 		err  error  // error passed to ReportFailure
 		want string // substring expected in the failure output
 	}{
-		{"prefixes the message with the error label", errors.New("foo"), "error:"},
-		{"includes the error message", errors.New("foo"), "bar"},
+		{"prefixes the message with the error label", errors.New("foobar"), "error:"},
+		{"includes the error message", errors.New("foobar"), "foobar"},
 		{"includes the full text of wrapped errors", errors.Join(errors.New("outer"), errors.New("inner")), "inner"},
 	}
 

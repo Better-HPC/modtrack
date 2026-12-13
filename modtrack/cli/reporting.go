@@ -26,7 +26,7 @@ var failure = pterm.PrefixPrinter{
 // stderr is not a terminal or the NO_COLOR environment variable is set.
 func ConfigureOutput(verbose bool) {
 	if verbose {
-		success.Writer = failure.Writer
+		success.Writer = os.Stderr
 	} else {
 		success.Writer = io.Discard
 	}
