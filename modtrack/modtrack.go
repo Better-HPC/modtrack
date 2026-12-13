@@ -9,9 +9,30 @@ import (
 
 	"github.com/Better-HPC/modtrack/cli"
 	"github.com/Better-HPC/modtrack/lmod"
-	"github.com/Better-HPC/modtrack/logging"
 	"github.com/Better-HPC/modtrack/sbom"
 )
+
+// cleanup releases signal handlers and terminates the process.
+//
+// This method is expected to be deferred at the start of the application.
+// It is responsible for cleaning up any application processes and
+// displaying any error messages to the user.
+func cleanup(stop context.CancelFunc) {
+	stop()
+
+	code := 0
+	if rec := recover(); rec != nil {
+		fail, ok := rec.(failure)
+		if !ok {
+			panic(rec)
+		}
+
+		cli.ReportFailure(fail.err)
+		code = 1
+	}
+
+	os.Exit(code)
+}
 
 func main() {
 	// Configure signal interception so the application terminates on SIGINT/SIGTERM
@@ -23,8 +44,8 @@ func main() {
 	args, err := cli.ParseArgs(parser, os.Args[1:])
 	parser.FatalIfErrorf(err)
 
-	// Configure logging for CLI success/failure messages
-	logging.Setup(args.Verbose)
+	// Configure CLI output for success/failure messages
+	cli.ConfigureOutput(args.Verbose)
 
 	// Initialize a new SBOM inventory
 	inventory := sbom.NewInventory(args.CdxMetadata)
@@ -32,31 +53,31 @@ func main() {
 
 	// Locate the `module` executable
 	moduleExec := must(lmod.FindModule(args.LmodCmd))
-	logging.DisplaySuccess("Found module executable: %s", moduleExec)
+	cli.ReportSuccess("Found module executable: %s", moduleExec)
 
 	// Fetch the `module` executable version
 	moduleVersion := must(lmod.FetchModuleVersion(ctx, moduleExec))
 	inventory.SetMetadataProperty("lmod-version", moduleVersion)
 	inventory.AddTool("lmod", moduleVersion)
-	logging.DisplaySuccess("Using module version: %s", moduleVersion)
+	cli.ReportSuccess("Using module version: %s", moduleVersion)
 
 	// Locate the `spider` executable
 	spiderExec := must(lmod.FindSpider(args.LmodDir))
-	logging.DisplaySuccess("Found spider executable: %s", spiderExec)
+	cli.ReportSuccess("Found spider executable: %s", spiderExec)
 
 	// Fetch the `spider` executable version
 	spiderVersion := must(lmod.FetchSpiderVersion(ctx, spiderExec))
 	inventory.AddTool("spider", spiderVersion)
-	logging.DisplaySuccess("Using spider version: %s", spiderVersion)
+	cli.ReportSuccess("Using spider version: %s", spiderVersion)
 
 	// Fetch LMOD package data from `spider`
 	spiderData := must(lmod.FetchSpiderData(ctx, spiderExec, args.ModulePath))
-	logging.DisplaySuccess("Found %d unique module names", len(spiderData))
+	cli.ReportSuccess("Found %d unique module names", len(spiderData))
 
 	// Populate the inventory with the spider data
 	check(lmod.ParseInventory(inventory, spiderData, moduleVersion))
 	inventory.SetMetadataProperty("module-path", strings.Join(args.ModulePath, ":"))
-	logging.DisplaySuccess("Parsed %d modulefiles", inventory.ComponentCount())
+	cli.ReportSuccess("Parsed %d modulefiles", inventory.ComponentCount())
 
 	if args.Spack {
 		// TODO: spackExec := must(spack.FindSpack(args.SpackCmd))
@@ -72,10 +93,10 @@ func main() {
 
 	// Validate the inventory
 	check(inventory.Validate())
-	logging.DisplaySuccess("Validated inventory")
+	cli.ReportSuccess("Validated inventory")
 
 	// Generate the CycloneDX SBOM and write to disk or STDOUT
 	bom := sbom.Build(inventory)
 	check(sbom.Write(bom, args.Stdout, args.Output))
-	logging.DisplaySuccess("Wrote SBOM with %d components", inventory.ComponentCount())
+	cli.ReportSuccess("Wrote SBOM with %d components", inventory.ComponentCount())
 }
