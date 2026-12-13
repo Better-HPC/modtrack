@@ -1,8 +1,3 @@
-// Package command provides external command execution and output capture.
-//
-// Commands are executed without shell expansion or quoting. Output is
-// captured and returned to the caller along a descriptive error when a
-// command fails.
 package command
 
 import (
@@ -16,6 +11,10 @@ import (
 )
 
 // Run executes command with args and returns its captured stdout and stderr, in that order.
+//
+// Commands are executed without shell expansion or quoting. Output is
+// captured and returned to the caller along a descriptive error when a
+// command fails.
 func Run(ctx context.Context, command string, args ...string) ([]byte, []byte, error) {
 	cmd := exec.CommandContext(ctx, command, args...)
 
