@@ -1,9 +1,3 @@
-// Package cli defines the `modtrack` command-line interface and argument parsing logic.
-//
-// This package is a thin layer over the Kong package. [CreateParser] builds a
-// parser from the [Options] definitions, and [ParseArgs] uses it to populate an
-// [Options] value from raw arguments. Argument validation is defined in
-// [Options.Validate] and is called automatically by Kong when parsing arguments.
 package cli
 
 import (
