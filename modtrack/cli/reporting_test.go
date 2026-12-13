@@ -60,9 +60,9 @@ func TestConfigureOutput(t *testing.T) {
 // Unit tests for the `ReportSuccess` function output routing.
 func TestReportSuccess(t *testing.T) {
 	tests := []struct {
-		name       string
-		verbose    bool
-		wantOutput bool
+		name       string // subtest description
+		verbose    bool   // whether verbose output is enabled
+		wantOutput bool   // whether a success message is expected
 	}{
 		{"writes a message when verbose is enabled", true, true},
 		{"writes nothing when verbose is disabled", false, false},
@@ -88,10 +88,10 @@ func TestReportSuccess(t *testing.T) {
 // Unit tests for the `ReportSuccess` function message formatting.
 func TestReportSuccessFormatting(t *testing.T) {
 	tests := []struct {
-		name   string
-		format string
-		args   []any
-		want   string
+		name   string // subtest description
+		format string // format string passed to ReportSuccess
+		args   []any  // format arguments passed to ReportSuccess
+		want   string // substring expected in the success output
 	}{
 		{"writes a message without arguments", "found modules", nil, "found modules"},
 		{"interpolates arguments into the message", "found %d modules in %s", []any{3, "/opt"}, "found 3 modules in /opt"},
@@ -112,8 +112,8 @@ func TestReportSuccessFormatting(t *testing.T) {
 // Unit tests for the `ReportFailure` function output routing.
 func TestReportFailure(t *testing.T) {
 	tests := []struct {
-		name    string
-		verbose bool
+		name    string // subtest description
+		verbose bool   // whether verbose output is enabled
 	}{
 		{"writes the error when verbose is enabled", true},
 		{"writes the error when verbose is disabled", false},
@@ -135,12 +135,12 @@ func TestReportFailure(t *testing.T) {
 // Unit tests for the `ReportFailure` function message formatting.
 func TestReportFailureFormatting(t *testing.T) {
 	tests := []struct {
-		name string
-		err  error
-		want string
+		name string // subtest description
+		err  error  // error passed to ReportFailure
+		want string // substring expected in the failure output
 	}{
-		{"prefixes the message with the error label", errors.New("boom"), "error:"},
-		{"includes the error message", errors.New("boom"), "boom"},
+		{"prefixes the message with the error label", errors.New("foo"), "error:"},
+		{"includes the error message", errors.New("foo"), "bar"},
 		{"includes the full text of wrapped errors", errors.Join(errors.New("outer"), errors.New("inner")), "inner"},
 	}
 

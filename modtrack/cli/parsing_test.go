@@ -36,9 +36,9 @@ func clearEnv(t *testing.T) {
 // Unit tests for the `Options.Validate` method.
 func TestOptionsValidate(t *testing.T) {
 	tests := []struct {
-		name    string
-		options Options
-		wantErr string
+		name    string  // subtest description
+		options Options // options passed to Validate
+		wantErr string  // substring expected in the error; empty means no error
 	}{
 		{"accepts stdout as a standalone destination", Options{Stdout: true, LmodCmd: "module", LmodDir: "/opt/lmod"}, ""},
 		{"accepts a file as a standalone destination", Options{Output: "sbom.json", LmodCmd: "module", LmodDir: "/opt/lmod"}, ""},
@@ -73,9 +73,9 @@ func TestOptionsParseMetadata(t *testing.T) {
 
 	t.Run("maps CLI flags to metadata fields", func(t *testing.T) {
 		tests := []struct {
-			name      string
-			options   Options
-			populated func(*cdx.Metadata) bool
+			name      string                   // CLI flag under test, without leading dashes
+			options   Options                  // CLI values with only the flag's value set
+			populated func(*cdx.Metadata) bool // function to determine whether the matching metadata field was set
 		}{
 			{"lifecycles", Options{Lifecycles: `[{"phase":"operations"}]`}, func(m *cdx.Metadata) bool { return m.Lifecycles != nil }},
 			{"authors", Options{Authors: `[{"name":"Jane Doe"}]`}, func(m *cdx.Metadata) bool { return m.Authors != nil }},
