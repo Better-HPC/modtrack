@@ -44,6 +44,19 @@ func TestConfigureOutput(t *testing.T) {
 		assert.Equal(t, io.Discard, success.Writer, "success writer was enabled")
 	})
 
+	t.Run("successive configure calls update state correctly", func(t *testing.T) {
+		successOut, _ := captureOutput(t)
+
+		ConfigureOutput(true)
+		assert.Same(t, successOut, success.Writer, "success writer was disabled when verbose is true")
+
+		ConfigureOutput(false)
+		assert.Equal(t, io.Discard, success.Writer, "success writer was enabled when verbose is false")
+
+		ConfigureOutput(false)
+		assert.Equal(t, io.Discard, success.Writer, "success writer was re-enabled by a repeated false call")
+	})
+
 	t.Run("failure messages are enabled when verbose is true", func(t *testing.T) {
 		_, failureOut := captureOutput(t)
 		ConfigureOutput(true)

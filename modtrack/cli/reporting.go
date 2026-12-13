@@ -25,7 +25,9 @@ var failure = pterm.PrefixPrinter{
 // Success messages are discarded unless verbose is set. Styling is disabled when
 // stderr is not a terminal or the NO_COLOR environment variable is set.
 func ConfigureOutput(verbose bool) {
-	if !verbose {
+	if verbose {
+		success.Writer = failure.Writer
+	} else {
 		success.Writer = io.Discard
 	}
 
