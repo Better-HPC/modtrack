@@ -33,19 +33,19 @@ func clearEnv(t *testing.T) {
 	}
 }
 
-// Unit tests for the `Options.Validate` method.
+// TestOptionsValidate tests the Options.Validate method.
 func TestOptionsValidate(t *testing.T) {
 	tests := []struct {
 		name    string  // subtest description
 		options Options // options passed to Validate
 		wantErr string  // substring expected in the error; empty means no error
 	}{
-		{"accepts stdout as a standalone destination", Options{Stdout: true, LmodCmd: "module", LmodDir: "/opt/lmod"}, ""},
-		{"accepts a file as a standalone destination", Options{Output: "sbom.json", LmodCmd: "module", LmodDir: "/opt/lmod"}, ""},
-		{"accepts stdout and file as dual destinations", Options{Stdout: true, Output: "sbom.json", LmodCmd: "module", LmodDir: "/opt/lmod"}, ""},
-		{"rejects a missing output destination", Options{LmodCmd: "module", LmodDir: "/opt/lmod"}, "--stdout"},
-		{"rejects a missing module executable", Options{Stdout: true, LmodDir: "/opt/lmod"}, "--lmod-cmd"},
-		{"rejects a missing Lmod directory", Options{Stdout: true, LmodCmd: "module"}, "--lmod-dir"},
+		{"Verify stdout is accepted as a standalone destination", Options{Stdout: true, LmodCmd: "module", LmodDir: "/opt/lmod"}, ""},
+		{"Verify a file is accepted as a standalone destination", Options{Output: "sbom.json", LmodCmd: "module", LmodDir: "/opt/lmod"}, ""},
+		{"Verify stdout and a file are accepted as dual destinations", Options{Stdout: true, Output: "sbom.json", LmodCmd: "module", LmodDir: "/opt/lmod"}, ""},
+		{"Verify a missing output destination is rejected", Options{LmodCmd: "module", LmodDir: "/opt/lmod"}, "--stdout"},
+		{"Verify a missing module executable is rejected", Options{Stdout: true, LmodDir: "/opt/lmod"}, "--lmod-cmd"},
+		{"Verify a missing Lmod directory is rejected", Options{Stdout: true, LmodCmd: "module"}, "--lmod-dir"},
 	}
 
 	for _, tt := range tests {
@@ -60,9 +60,9 @@ func TestOptionsValidate(t *testing.T) {
 	}
 }
 
-// Unit tests for the `parseMetadata` method.
+// TestOptionsParseMetadata tests the Options.parseMetadata method.
 func TestOptionsParseMetadata(t *testing.T) {
-	t.Run("returns empty metadata when options is empty", func(t *testing.T) {
+	t.Run("Verify empty options produce empty metadata", func(t *testing.T) {
 		options := Options{}
 
 		metadata, err := options.parseMetadata()
@@ -71,7 +71,7 @@ func TestOptionsParseMetadata(t *testing.T) {
 		assert.Equal(t, &cdx.Metadata{}, metadata)
 	})
 
-	t.Run("maps CLI flags to metadata fields", func(t *testing.T) {
+	t.Run("Verify CLI flags map to their metadata fields", func(t *testing.T) {
 		tests := []struct {
 			name      string                   // CLI flag under test, without leading dashes
 			options   Options                  // CLI values with only the flag's value set
@@ -96,7 +96,7 @@ func TestOptionsParseMetadata(t *testing.T) {
 		}
 	})
 
-	t.Run("populates several fields together", func(t *testing.T) {
+	t.Run("Verify several metadata fields are populated together", func(t *testing.T) {
 		options := Options{
 			Authors:    `[{"name":"Jane Doe"}]`,
 			Properties: `[{"name":"site","value":"hpc"}]`,
@@ -109,7 +109,7 @@ func TestOptionsParseMetadata(t *testing.T) {
 		assert.NotNil(t, metadata.Properties)
 	})
 
-	t.Run("names the offending flag for invalid JSON", func(t *testing.T) {
+	t.Run("Verify invalid JSON errors name the offending flag", func(t *testing.T) {
 		options := Options{Authors: "not json"}
 
 		_, err := options.parseMetadata()
@@ -118,12 +118,12 @@ func TestOptionsParseMetadata(t *testing.T) {
 	})
 }
 
-// Unit tests for the `ParseArgs` function.
+// TestParseArgs tests the ParseArgs function.
 func TestParseArgs(t *testing.T) {
 	// Isolate test cases from the runtime environment
 	clearEnv(t)
 
-	t.Run("returned parsed CLI arguments on success", func(t *testing.T) {
+	t.Run("Verify parsed CLI arguments are returned on success", func(t *testing.T) {
 		options, err := ParseArgs(CreateParser(), minimalArgs)
 
 		require.NoError(t, err)
@@ -132,14 +132,14 @@ func TestParseArgs(t *testing.T) {
 		assert.NotNil(t, options.CdxMetadata)
 	})
 
-	t.Run("validates parsed arguments", func(t *testing.T) {
+	t.Run("Verify parsed arguments are validated", func(t *testing.T) {
 		// Calling with no arguments fails validation since no output destination is given
 		_, err := ParseArgs(CreateParser(), []string{})
 
 		assert.ErrorContains(t, err, "--stdout")
 	})
 
-	t.Run("decodes valid JSON metadata", func(t *testing.T) {
+	t.Run("Verify valid JSON metadata is decoded", func(t *testing.T) {
 		options, err := ParseArgs(CreateParser(), withArgs(`--authors=[{"name":"Jane Doe"}]`))
 
 		require.NoError(t, err)
@@ -147,14 +147,14 @@ func TestParseArgs(t *testing.T) {
 		assert.NotNil(t, options.CdxMetadata.Authors)
 	})
 
-	t.Run("returns empty parsed arguments for invalid metadata", func(t *testing.T) {
+	t.Run("Verify invalid metadata produces no parsed arguments", func(t *testing.T) {
 		options, err := ParseArgs(CreateParser(), withArgs("--authors=not-json"))
 
 		assert.Error(t, err)
 		assert.Equal(t, Options{}, options)
 	})
 
-	t.Run("splits module path on colons", func(t *testing.T) {
+	t.Run("Verify the module path is split on colons", func(t *testing.T) {
 		options, err := ParseArgs(CreateParser(), withArgs("--module-path=/a:/b"))
 
 		require.NoError(t, err)
@@ -162,9 +162,9 @@ func TestParseArgs(t *testing.T) {
 	})
 }
 
-// Unit tests for the `CreateParser` function.
+// TestCreateParser tests the CreateParser function.
 func TestCreateParser(t *testing.T) {
-	t.Run("builds without the application CLI without panicking", func(t *testing.T) {
+	t.Run("Verify the parser builds without panicking", func(t *testing.T) {
 		assert.NotPanics(t, func() { CreateParser() })
 	})
 }
