@@ -35,12 +35,12 @@ func ConfigureOutput(verbose bool) {
 	}
 }
 
-// ReportSuccess prints a formatted success message to the CLI
+// ReportSuccess prints a formatted success message to the CLI.
 func ReportSuccess(format string, args ...any) {
 	success.Printfln(format, args...)
 }
 
-// ReportFailure prints a formatted failure message to the CLI
+// ReportFailure prints a formatted failure message to the CLI.
 func ReportFailure(err error) {
 	pterm.Fprintln(os.Stderr)
 	failure.Println(err)

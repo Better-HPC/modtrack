@@ -85,10 +85,10 @@ func (o *Options) Validate() error {
 
 // parseMetadata decodes the metadata options into a single CycloneDX metadata object.
 //
-// Metadata options are decoded into their matching cyclonedx-go structures, ensuring
-// values are well-formed JSON matching the CycloneDX library's data model. No further
-// validation is performed. Unknown keys, missing required fields, and in enumerated
-// values are not checked against the CycloneDX schema.
+// Metadata options are decoded into their matching cyclonedx-go structures,
+// ensuring values are well-formed JSON matching the CycloneDX library's data
+// model. No further validation is performed. Unknown keys, missing required
+// fields, and enumerated values are not checked against the CycloneDX schema.
 func (o *Options) parseMetadata() (*cdx.Metadata, error) {
 	metadata := &cdx.Metadata{}
 
@@ -113,7 +113,7 @@ func (o *Options) parseMetadata() (*cdx.Metadata, error) {
 		}
 
 		if err := json.Unmarshal([]byte(option.value), option.target); err != nil {
-			return nil, fmt.Errorf("Could not parse metadata flag %s: %w", option.flag, err)
+			return nil, fmt.Errorf("could not parse metadata flag %s: %w", option.flag, err)
 		}
 	}
 
