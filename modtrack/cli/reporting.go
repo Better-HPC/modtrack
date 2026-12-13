@@ -8,16 +8,19 @@ import (
 	"golang.org/x/term"
 )
 
+// The default output stream for all application messages
+var outputStream = os.Stderr
+
 // success prints success messages to stderr with a green check prefix.
 var success = pterm.PrefixPrinter{
 	Prefix: pterm.Prefix{Text: "✓", Style: pterm.NewStyle(pterm.FgGreen)},
-	Writer: os.Stderr,
+	Writer: outputStream,
 }
 
 // failure prints error messages to stderr with a red "error:" prefix.
 var failure = pterm.PrefixPrinter{
 	Prefix: pterm.Prefix{Text: "error:", Style: pterm.NewStyle(pterm.FgRed)},
-	Writer: os.Stderr,
+	Writer: outputStream,
 }
 
 // ConfigureOutput configures logging output.
@@ -26,7 +29,7 @@ var failure = pterm.PrefixPrinter{
 // stderr is not a terminal or the NO_COLOR environment variable is set.
 func ConfigureOutput(verbose bool) {
 	if verbose {
-		success.Writer = os.Stderr
+		success.Writer = outputStream
 	} else {
 		success.Writer = io.Discard
 	}
