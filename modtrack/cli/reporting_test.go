@@ -39,6 +39,7 @@ func TestConfigureOutput(t *testing.T) {
 	})
 
 	t.Run("success messages are discarded when verbose is false", func(t *testing.T) {
+		captureOutput(t)
 		ConfigureOutput(false)
 		assert.Equal(t, io.Discard, success.Writer, "success writer was enabled")
 	})
@@ -56,15 +57,15 @@ func TestConfigureOutput(t *testing.T) {
 	})
 }
 
-// Unit tests for the `ReportSuccess` function.
+// Unit tests for the `ReportSuccess` function output routing.
 func TestReportSuccess(t *testing.T) {
 	tests := []struct {
-		name    string
-		verbose bool
-		want    string // empty means no output is expected
+		name       string
+		verbose    bool
+		wantOutput bool
 	}{
-		{"writes the formatted message when verbose is enabled", true, "found 3 modules"},
-		{"writes nothing when verbose is disabled", false, ""},
+		{"writes a message when verbose is enabled", true, true},
+		{"writes nothing when verbose is disabled", false, false},
 	}
 
 	for _, tt := range tests {
@@ -72,19 +73,43 @@ func TestReportSuccess(t *testing.T) {
 			successOut, failureOut := captureOutput(t)
 			ConfigureOutput(tt.verbose)
 
-			ReportSuccess("found %d modules", 3)
+			ReportSuccess("found modules")
 
-			if tt.want == "" {
-				assert.Empty(t, successOut.String())
+			if tt.wantOutput {
+				assert.NotEmpty(t, successOut.String())
 			} else {
-				assert.Contains(t, successOut.String(), tt.want)
+				assert.Empty(t, successOut.String())
 			}
 			assert.Empty(t, failureOut.String(), "success message leaked to the failure stream")
 		})
 	}
 }
 
-// Unit tests for the `ReportFailure` function.
+// Unit tests for the `ReportSuccess` function message formatting.
+func TestReportSuccessFormatting(t *testing.T) {
+	tests := []struct {
+		name   string
+		format string
+		args   []any
+		want   string
+	}{
+		{"writes a message without arguments", "found modules", nil, "found modules"},
+		{"interpolates arguments into the message", "found %d modules in %s", []any{3, "/opt"}, "found 3 modules in /opt"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			successOut, _ := captureOutput(t)
+			ConfigureOutput(true)
+
+			ReportSuccess(tt.format, tt.args...)
+
+			assert.Contains(t, successOut.String(), tt.want)
+		})
+	}
+}
+
+// Unit tests for the `ReportFailure` function output routing.
 func TestReportFailure(t *testing.T) {
 	tests := []struct {
 		name    string
@@ -101,9 +126,32 @@ func TestReportFailure(t *testing.T) {
 
 			ReportFailure(errors.New("boom"))
 
-			assert.Contains(t, failureOut.String(), "error:")
-			assert.Contains(t, failureOut.String(), "boom")
+			assert.NotEmpty(t, failureOut.String())
 			assert.Empty(t, successOut.String(), "failure message leaked to the success stream")
+		})
+	}
+}
+
+// Unit tests for the `ReportFailure` function message formatting.
+func TestReportFailureFormatting(t *testing.T) {
+	tests := []struct {
+		name string
+		err  error
+		want string
+	}{
+		{"prefixes the message with the error label", errors.New("boom"), "error:"},
+		{"includes the error message", errors.New("boom"), "boom"},
+		{"includes the full text of wrapped errors", errors.Join(errors.New("outer"), errors.New("inner")), "inner"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, failureOut := captureOutput(t)
+			ConfigureOutput(true)
+
+			ReportFailure(tt.err)
+
+			assert.Contains(t, failureOut.String(), tt.want)
 		})
 	}
 }
