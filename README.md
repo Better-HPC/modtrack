@@ -17,8 +17,7 @@ leaving HPC facilities vulnerable to potentially significant but poorly characte
 ModTrack addresses this gap by generating Software Bills of Materials (SBOMs) directly from Lmod module trees.
 Installed packages are discovered by querying Lmod's own maintained inventory, providing an up-to-date representation
 of the software environment. The resulting inventory is enriched with package metadata from optional secondary sources
-and assigned unique identifiers to support vulnerability matching against vulnerability databases. ModTrack's
-features include:
+and assigned unique identifiers to support vulnerability matching against vulnerability databases.
 
 ModTrack's features include:
 
@@ -50,7 +49,7 @@ modtrack --stdout
 ```
 
 By default, ModTrack uses standard environment variables to determine where software is installed (I.e., `$MODULEPATH`
-`$LMOD_CMD`, and `$LMOD_DIR`). These locations can be overridden directly through command-line arguments.
+`$LMOD_CMD`, and `$LMOD_DIR`). These locations can be overridden using command-line arguments.
 Multiple module paths can be provided to scan multiple software trees in a single invocation.
 
 ```bash
